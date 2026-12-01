@@ -88,16 +88,8 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 					filter: (file: string) => /\.(js|css|json|html|svg)$/i.test(file) && !file.includes('stats'),
 				}),
 			qrcode({
-				filter: (url: string) => {
-					// 过滤掉本地/内网地址，只显示外网可访问的地址
-					return (
-						!url.includes('localhost') &&
-						!url.includes('127.0.0.1') &&
-						!url.includes('0.0.0.0') &&
-						!url.match(/192\.168\./) &&
-						!url.match(/172\.(1[6-9]|2[0-9]|3[0-1])\./)
-					);
-				},
+				// 仅保留真实局域网 IPv4 地址，排除 Clash TUN (198.18.*) 等虚拟网卡
+				filter: (url: string) => /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(url),
 			}),
 		],
 		css: {
