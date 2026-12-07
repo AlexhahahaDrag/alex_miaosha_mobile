@@ -12,6 +12,7 @@ import { useThemeStore } from '@/store/modules/theme';
 const createDefaultState = (): UserState => ({
 	userInfo: null,
 	token: '',
+	refreshToken: '',
 	roleList: [],
 	sessionTimeout: false,
 	lastUpdateTime: 0,
@@ -32,6 +33,9 @@ export const useUserStore = defineStore('app-user', {
 		},
 		getToken(state): string {
 			return state.token || '';
+		},
+		getRefreshToken(state): string {
+			return state.refreshToken || '';
 		},
 		getMenuInfo(state): MenuInfoData[] | null {
 			return state.menuInfo;
@@ -71,6 +75,9 @@ export const useUserStore = defineStore('app-user', {
 	actions: {
 		setToken(info: string | undefined) {
 			this.token = info || '';
+		},
+		setRefreshToken(info: string | undefined) {
+			this.refreshToken = info || '';
 		},
 		setUserInfo(admin: UserState['userInfo']) {
 			this.userInfo = admin;
@@ -115,10 +122,11 @@ export const useUserStore = defineStore('app-user', {
 				const { ...loginParams } = params;
 				const data = await loginApi(loginParams);
 				if (data?.code == '200' && data.data) {
-					const { token, admin } = data.data;
+					const { token, refreshToken, admin } = data.data;
 					const permissionContext = buildPermissionContext(admin);
 					this.setUserInfo(admin);
 					this.setToken(token);
+					this.setRefreshToken(refreshToken);
 					// Menus loaded on enter via GET /user/menus (login slim)
 					this.setMenuInfo(null);
 					this.setRoleInfo(permissionContext.roleInfo || null);
@@ -140,6 +148,7 @@ export const useUserStore = defineStore('app-user', {
 	persist: piniaPersistConfig('app-user', [
 		'userInfo',
 		'token',
+		'refreshToken',
 		'roleList',
 		'menuInfo',
 		'orgInfo',

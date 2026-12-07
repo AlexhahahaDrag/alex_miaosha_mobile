@@ -19,11 +19,17 @@
 				</form>
 				<button
 					type="button"
-					class="search-shell__filter-btn"
+					:class="['search-shell__filter-btn', { 'is-active': activeFilterTags.length > 0 }]"
 					aria-label="筛选"
+					:aria-pressed="activeFilterTags.length > 0"
 					@click="onToggleFilterPanel"
 				>
 					<van-icon name="filter-o" />
+					<span
+						v-if="activeFilterTags.length > 0"
+						class="search-shell__filter-dot"
+						aria-hidden="true"
+					></span>
 				</button>
 				<button
 					type="button"
@@ -215,7 +221,7 @@
 </template>
 
 <script setup lang="ts">
-import { showFailToast, showSuccessToast } from 'vant';
+import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import FinanceCard from '@/views/selfFinance/financeManager/components/FinanceCard.vue';
 import PocketMoneyCard from '@/views/selfFinance/financeManager/components/PocketMoneyCard.vue';
 import type { FinanceManagerData, FinanceBudgetStatusVo } from '@/views/selfFinance/financeManager/config';
@@ -438,6 +444,17 @@ const onDeleteFinance = async (id?: string) => {
 	if (!id) {
 		return;
 	}
+	try {
+		await showConfirmDialog({
+			title: '确认删除该笔账单？',
+			message: '删除后将无法恢复',
+			confirmButtonText: '删除',
+			confirmButtonColor: '#e11d48',
+			cancelButtonText: '取消',
+		});
+	} catch {
+		return;
+	}
 	const { code, message } = await deleteFinanceManager(`${id}`);
 	if (code === '200') {
 		triggerHaptic('success');
@@ -587,12 +604,13 @@ onMounted(async () => {
 		}
 
 		&__filter-btn {
-			width: 38px;
-			height: 38px;
+			position: relative;
+			width: 44px;
+			height: 44px;
 			padding: 0;
 			border-radius: 12px;
-			font-size: 17px;
-			border: none;
+			font-size: 18px;
+			border: 1px solid transparent;
 			color: #475569;
 			background: #ffffff;
 			box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
@@ -603,7 +621,14 @@ onMounted(async () => {
 			transition:
 				background-color 0.2s ease,
 				color 0.2s ease,
+				border-color 0.2s ease,
 				transform 0.2s ease;
+
+			&.is-active {
+				color: #4f46e5;
+				background: rgba(79, 106, 246, 0.1);
+				border-color: rgba(79, 106, 246, 0.28);
+			}
 
 			&:active {
 				background: #e2e8f0;
@@ -612,11 +637,22 @@ onMounted(async () => {
 			}
 		}
 
+		&__filter-dot {
+			position: absolute;
+			top: 8px;
+			right: 8px;
+			width: 7px;
+			height: 7px;
+			border-radius: 50%;
+			background-color: #4f46e5;
+			box-shadow: 0 0 0 2px #ffffff;
+		}
+
 		&__ai-btn {
-			height: 38px;
+			height: 44px;
 			padding: 0 12px;
 			border-radius: 12px;
-			font-size: 13px;
+			font-size: 14px;
 			font-weight: 600;
 			color: #3730a3;
 			background: rgba(79, 106, 246, 0.12);
@@ -632,7 +668,7 @@ onMounted(async () => {
 				transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
 			.search-shell__ai-icon {
-				font-size: 15px;
+				font-size: 16px;
 				color: #3730a3;
 			}
 
@@ -649,22 +685,29 @@ onMounted(async () => {
 		&__tray {
 			display: grid;
 			grid-auto-flow: column;
-			grid-auto-columns: minmax(0, 1fr);
+			grid-auto-columns: minmax(58px, 1fr);
 			gap: 4px;
 			padding: 3px;
 			background: #e6ebf5;
 			border-radius: 14px;
+			overflow-x: auto;
+			scrollbar-width: none;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
 		}
 
 		.quick-time-chip {
 			border: 0;
 			background: transparent;
-			color: #64748b;
+			color: #475569;
 			border-radius: 11px;
 			font-size: 12px;
 			font-weight: 500;
 			line-height: 1;
-			padding: 7px 4px;
+			min-height: 34px;
+			padding: 8px 6px;
 			text-align: center;
 			cursor: pointer;
 			white-space: nowrap;
@@ -696,7 +739,7 @@ onMounted(async () => {
 		border-top: 1px dashed #e2e8f0;
 
 		&__item {
-			font-size: 11px;
+			font-size: 12px;
 			padding: 2px 8px;
 		}
 
@@ -704,9 +747,11 @@ onMounted(async () => {
 			border: none;
 			background: transparent;
 			font-size: 12px;
+			font-weight: 500;
 			color: #4f46e5;
 			cursor: pointer;
-			padding: 0 4px;
+			min-height: 32px;
+			padding: 4px 8px;
 		}
 	}
 }
@@ -721,7 +766,7 @@ onMounted(async () => {
 }
 
 .card-list {
-	padding: 4px 12px 20px;
+	padding: 4px 12px calc(24px + env(safe-area-inset-bottom));
 
 	.date-group {
 		margin-bottom: 14px;
@@ -769,7 +814,7 @@ onMounted(async () => {
 		&__body {
 			.date-group__card {
 				background: #ffffff;
-				border-radius: 18px;
+				border-radius: 16px;
 				box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 				border: none;
 				overflow: hidden;
@@ -790,7 +835,7 @@ onMounted(async () => {
 
 	.skeleton-group-card {
 		background: #ffffff;
-		border-radius: 18px;
+		border-radius: 16px;
 		box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 		overflow: hidden;
 	}
@@ -802,7 +847,7 @@ onMounted(async () => {
 		padding: 12px 14px;
 
 		&:not(:last-child) {
-			border-bottom: 1px solid #f1f5f9;
+			border-bottom: 0.5px solid rgba(15, 23, 42, 0.07);
 		}
 
 		&__main {
@@ -866,6 +911,23 @@ onMounted(async () => {
 	}
 	50% {
 		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shimmer-bar {
+		animation: none;
+		opacity: 0.7;
+	}
+
+	.page-search .search-shell__filter-btn,
+	.page-search .search-shell__ai-btn,
+	.page-search .quick-time-bar .quick-time-chip {
+		transition: none;
+
+		&:active {
+			transform: none;
+		}
 	}
 }
 </style>

@@ -15,6 +15,7 @@ export interface LoginAdminData extends UserManagerData {
 export interface LoginResultData {
 	admin: LoginAdminData;
 	token: string;
+	refreshToken?: string;
 }
 
 export interface LoginForm {

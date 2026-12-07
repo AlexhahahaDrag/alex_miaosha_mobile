@@ -8,6 +8,7 @@ export interface UserState {
 	id?: string;
 	userInfo: Nullable<UserManagerData>;
 	token?: string;
+	refreshToken?: string;
 	roleList: RoleInfoData[];
 	sessionTimeout?: boolean;
 	lastUpdateTime: number;

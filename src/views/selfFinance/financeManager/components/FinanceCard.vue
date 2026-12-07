@@ -5,7 +5,10 @@
 	>
 		<div
 			class="finance-card-row__content"
+			role="button"
+			tabindex="0"
 			@click="handleClick"
+			@keydown.enter="handleClick"
 		>
 			<div
 				class="finance-card-row__icon"
@@ -252,7 +255,7 @@ const onDelete = () => {
 	background: #ffffff;
 
 	&--bordered {
-		border-bottom: 1px solid #f1f5f9;
+		border-bottom: 0.5px solid rgba(15, 23, 42, 0.07);
 	}
 
 	&__content {
@@ -313,7 +316,7 @@ const onDelete = () => {
 		flex-shrink: 0;
 		padding: 2px 7px;
 		border-radius: 999px;
-		font-size: 10.5px;
+		font-size: 11px;
 		font-weight: 600;
 		line-height: 1.2;
 	}
@@ -322,8 +325,8 @@ const onDelete = () => {
 		display: flex;
 		align-items: center;
 		margin-top: 3px;
-		font-size: 11.5px;
-		color: #94a3b8;
+		font-size: 12px;
+		color: #64748b;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -357,7 +360,7 @@ const onDelete = () => {
 	}
 
 	&__account {
-		font-size: 11px;
+		font-size: 12px;
 		color: #64748b;
 		max-width: 100px;
 		overflow: hidden;
@@ -368,6 +371,12 @@ const onDelete = () => {
 	&__delete {
 		height: 100%;
 		border: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.finance-card-row__content {
+		transition: none;
 	}
 }
 </style>

@@ -27,7 +27,7 @@ const cartStore = useCartStore();
 const userStore = useUserStore();
 const logout = async () => {
 	try {
-		await logoutApi();
+		await logoutApi(userStore.getRefreshToken);
 	} finally {
 		cartStore.clearShoppingCart();
 		userStore.resetState();
