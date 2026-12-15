@@ -235,12 +235,6 @@ import { formatHeaderDate, formatDate, formatMonth, formatDayjs } from '@/utils/
 import { getRoutePathByName } from '@/utils/router';
 import { useDashboardStore } from '@/store/modules/dashboard/dashboard';
 import { triggerHaptic } from '@/utils/haptics';
-import {
-	loadFinanceOfflineSnapshot,
-	saveFinanceOfflineSnapshot,
-	loadBudgetOfflineSnapshot,
-	saveBudgetOfflineSnapshot,
-} from '@/views/selfFinance/financeManager/composables/useFinanceOfflineCache';
 
 interface GroupedFinanceRecords {
 	date: string;
@@ -348,7 +342,6 @@ const loadBudgetStatus = async () => {
 		const { code, data } = await getBudgetStatus(currentMonthStr.value, searchInfo.value.belongTo);
 		if (code === '200' && data) {
 			budgetStatus.value = data;
-			saveBudgetOfflineSnapshot(data);
 		}
 	} catch {
 		// 离线或加载异常时静默降级，不阻断主流水
@@ -363,9 +356,9 @@ const resetData = () => {
 	resetPagination();
 };
 
-const getFinancePage = async (param: FinanceManagerData, cur: PageInfo, options: { silent?: boolean } = {}) => {
+const getFinancePage = async (param: FinanceManagerData, cur: PageInfo) => {
 	fetchingPage.value = true;
-	if (!isRefresh.value && !options.silent) {
+	if (!isRefresh.value) {
 		loading.value = true;
 	}
 
@@ -398,7 +391,6 @@ const getFinancePage = async (param: FinanceManagerData, cur: PageInfo, options:
 		if (code === '200') {
 			if (cur?.current === 1) {
 				dataSource.value = data?.records || [];
-				saveFinanceOfflineSnapshot(dataSource.value, data?.total || 0);
 			} else {
 				dataSource.value = [...dataSource.value, ...(data?.records || [])];
 			}
@@ -537,30 +529,11 @@ const formatCurrency = (value: number) => {
 const getWeekdayLabel = (date: string) => formatDayjs(date).format('ddd').replace('.', '');
 
 onMounted(async () => {
-	// 离线快照秒开：有快照时静默拉取最新第 1 页并平滑替换，避免先清空数据反闪骨架屏
-	const cachedSnapshot = loadFinanceOfflineSnapshot();
-	const hasCachedList = Boolean(cachedSnapshot && cachedSnapshot.records.length > 0);
-	if (hasCachedList && cachedSnapshot) {
-		dataSource.value = cachedSnapshot.records;
-		setTotal(cachedSnapshot.total || cachedSnapshot.records.length);
-		fetchingPage.value = false;
-		loading.value = false;
-	}
-	const cachedBudget = loadBudgetOfflineSnapshot();
-	if (cachedBudget) {
-		budgetStatus.value = cachedBudget;
-	}
-
 	await Promise.all([fetchCategories(), fetchUsers()]);
 	if (route.query.fromSource) {
 		searchInfo.value.fromSource = route.query.fromSource as string;
 	}
-	if (hasCachedList && !route.query.fromSource) {
-		resetPagination();
-		await getFinancePage(searchInfo.value, pagination, { silent: true });
-	} else {
-		await onSearch();
-	}
+	await onSearch();
 	await loadBudgetStatus();
 });
 </script>
