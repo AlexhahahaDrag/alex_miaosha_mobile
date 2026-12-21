@@ -1,11 +1,11 @@
-import ahySvg from '@/assets/icons/shop/ahy.svg';
-import bytSvg from '@/assets/icons/shop/byt.svg';
-import mcSvg from '@/assets/icons/shop/mc.svg';
-import txdSvg from '@/assets/icons/shop/txd.svg';
-import xwtpSvg from '@/assets/icons/shop/xwtp.svg';
-import ylSvg from '@/assets/icons/shop/yl.svg';
-import hllSvg from '@/assets/icons/shop/hll.svg';
-import glSvg from '@/assets/icons/shop/gl.svg';
+import ahySvg from '@/assets/images/shop/ahy.svg';
+import bytSvg from '@/assets/images/shop/byt.svg';
+import mcSvg from '@/assets/images/shop/mc.svg';
+import txdSvg from '@/assets/images/shop/txd.svg';
+import xwtpSvg from '@/assets/images/shop/xwtp.svg';
+import ylSvg from '@/assets/images/shop/yl.svg';
+import hllSvg from '@/assets/images/shop/hll.svg';
+import glSvg from '@/assets/images/shop/gl.svg';
 
 // 定义类型接口
 export interface CardItem {
@@ -52,4 +52,28 @@ export const getCardColor = (index: number) => {
 
 export interface PrepaidCardInfoTData {
 	[key: string]: unknown;
+}
+
+// 金额格式拆分（整数与小数）
+export const getBalanceParts = (value: string | number) => {
+	const numeric = typeof value === 'number' ? value : Number(String(value).replace(/[^\d.-]/g, ''));
+	if (Number.isNaN(numeric)) {
+		return { integer: '0', fraction: '.00' };
+	}
+	const fixed = numeric.toFixed(2);
+	const [intPart, fracPart] = fixed.split('.');
+	return { integer: intPart, fraction: `.${fracPart}` };
+};
+
+// 状态映射（颜色与标签）
+export const getStatusLabel = (card?: CardItem | null) => {
+	const status = (card?.status || '1').toString();
+	if (status === '1' || status === '正常' || status === 'normal') return '正常';
+	if (status === '0' || status === '禁用' || status === 'disabled') return '禁用';
+	return '未知';
+};
+
+// 获取分类图标
+export function getCategoryIcon(type: string): string {
+	return (typeIconMap as Record<string, string>)[type] || '';
 }

@@ -131,19 +131,19 @@
 
 <script setup lang="ts">
 import { showFailToast, showSuccessToast } from 'vant';
-import dayjs from 'dayjs';
-import type { ShopCartData } from '../shopCart/config';
+import type { ShopCartData } from '@/views/finance/shoppingCart/config';
+import { nowDayjs } from '@/utils/dayjs';
 import commonUtils from '@/utils/common/index';
 import { getShopList } from '@/views/finance/shopStock/api';
 import { submitOrder } from '@/views/finance/shopOrder/api';
-import { getShopCartList } from '@/views/finance/shopCart/api';
+import { getShopCartList } from '@/views/finance/shoppingCart/api';
 import { getDictList } from '@/views/finance/dict/api';
 import { useNavBar } from '@/composables/useNavBar';
 import { useTabBar } from '@/composables/useTabBar';
 import { getListName } from '@/views/common/config';
 import type { ShopStockData } from '@/views/finance/shopStock/config';
 import type { SaleOrderInfo } from '@/views/finance/saleTicket/saleTicketTs';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import type { DictInfo } from '@/views/finance/dict/api';
 
 const route = useRoute();
@@ -245,7 +245,7 @@ const getShopListInfo = async (ids: string) => {
 				shopCode: item.shopCode,
 				oldShopCode: item.oldShopCode,
 				saleAmount: item.saleAmount,
-				saleDate: dayjs(),
+				saleDate: nowDayjs(),
 				saleNum: 1,
 				shopStockId: item.id,
 			}));
@@ -266,7 +266,7 @@ const getShopCartListInfo = async (ids: string) => {
 				shopCode: item.shopCode,
 				oldShopCode: item.oldShopCode,
 				saleAmount: item.saleAmount,
-				saleDate: dayjs(),
+				saleDate: nowDayjs(),
 				saleNum: item.saleNum,
 				shopStockId: item.shopId,
 				shopCartId: item.id,

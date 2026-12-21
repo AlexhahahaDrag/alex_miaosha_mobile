@@ -1,13 +1,15 @@
-import type { PersistedStateOptions } from 'pinia-plugin-persistedstate';
+import type { PersistenceOptions } from 'pinia-plugin-persistedstate';
 
 /**
  * @description pinia持久化参数配置
  * @param key
+ * @param paths
  */
-export const piniaPersistConfig = (key: string) => {
-	const persist: PersistedStateOptions = {
+export const piniaPersistConfig = (key: string, paths?: string[]) => {
+	const persist: PersistenceOptions = {
 		key,
 		storage: window.localStorage,
+		pick: paths,
 	};
 	return persist;
 };

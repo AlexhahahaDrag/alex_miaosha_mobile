@@ -54,8 +54,8 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, type PropType } from 'vue';
-import { fromSourceTransferList, type ShopFinanceData } from '../config';
+import type { PropType } from 'vue';
+import { fromSourceTransferList, type ShopFinanceData } from '@/views/finance/shopFinance/config';
 
 const props = defineProps({
 	item: {

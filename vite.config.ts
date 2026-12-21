@@ -31,16 +31,25 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 	const isProd = mode === 'production';
 
 	return {
-		// 抑制 Node.js 全局变（global → globalThis）并根据环境移除调试语句
+		// 抑制 Node.js 全局变量（global → globalThis）
 		define: {
 			global: 'globalThis',
-			...(isProd
-				? { 'console.log': '(() => {})', 'console.debug': '(() => {})', debugger: '(() => {})' }
-				: {}),
 		},
+		esbuild: isProd ? { drop: ['console', 'debugger'] } : undefined,
 		optimizeDeps: {
 			// 强制预构建常用依赖，避免冷启动时动态发现导致页面刷新
-			include: ['vue', 'vue-router', 'pinia', 'axios', 'dayjs', 'vant'],
+			include: [
+				'vue',
+				'vue-router',
+				'pinia',
+				'axios',
+				'dayjs',
+				'dayjs/locale/zh-cn',
+				'dayjs/plugin/timezone',
+				'dayjs/plugin/utc',
+				'vant',
+				'decimal.js',
+			],
 			// 自定义预构建阶段 Rolldown 打包器的行为
 			rolldownOptions: {
 				// 配置模块解析条件，确保 CJS 包被正确处理
@@ -56,11 +65,13 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 				resolvers: [VantResolver()],
 				// 指定需要自动导入的库
 				imports: ['vue', 'vue-router', 'pinia'],
+				// 自动扫描并导入组合式函数
+				dirs: ['src/composables'],
 				dts: 'src/auto-imports.d.ts', // 生成自动导入类型声明文件
 			}),
 			Components({
 				resolvers: [VantResolver()],
-				dirs: ['src/views'],
+				dirs: ['src/components'],
 				dts: true, // 生成类型定义文件，默认生成在根目录的 components.d.ts
 			}),
 			createSvgIconsPlugin({
@@ -77,16 +88,8 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 					filter: (file: string) => /\.(js|css|json|html|svg)$/i.test(file) && !file.includes('stats'),
 				}),
 			qrcode({
-				filter: (url: string) => {
-					// 过滤掉本地/内网地址，只显示外网可访问的地址
-					return (
-						!url.includes('localhost') &&
-						!url.includes('127.0.0.1') &&
-						!url.includes('0.0.0.0') &&
-						!url.match(/192\.168\./) &&
-						!url.match(/172\.(1[6-9]|2[0-9]|3[0-1])\./)
-					);
-				},
+				// 仅保留真实局域网 IPv4 地址，排除 Clash TUN (198.18.*) 等虚拟网卡
+				filter: (url: string) => /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(url),
 			}),
 		],
 		css: {
@@ -114,7 +117,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 
 		build: {
 			outDir: env.VITE_OUTPUT_DIR || 'dist',
-			chunkSizeWarningLimit: 800,
+			chunkSizeWarningLimit: 500,
 			// Vite 8 中 rollupOptions 已废弃，改用 rolldownOptions
 			rolldownOptions: {
 				checks: {
@@ -128,50 +131,32 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 					manualChunks(id: string) {
 						// 兼容 Windows 路径分隔符（将 \ 统一转为 /）
 						const normalizedId = id.replace(/\\/g, '/');
-						if (normalizedId.includes('node_modules')) {
-							// Vue 生态
-							if (normalizedId.includes('/vue') || normalizedId.includes('/@vue')) {
-								return 'vue-vendor';
-							}
-							// Vant UI
-							if (normalizedId.includes('/vant')) {
-								return 'vant-vendor';
-							}
-							// ECharts
-							if (normalizedId.includes('/echarts')) {
-								return 'echarts-vendor';
-							}
-							// Axios
-							if (normalizedId.includes('/axios')) {
-								return 'axios-vendor';
-							}
-							// 工具库
-							if (
-								normalizedId.includes('/dayjs') ||
-								normalizedId.includes('/crypto-js') ||
-								normalizedId.includes('/mathjs')
-							) {
-								return 'utils-vendor';
-							}
-							// 小型工具库合并，避免生成空 chunk
-							if (
-								normalizedId.includes('/javascript-natural-sort') ||
-								normalizedId.includes('/tiny-emitter') ||
-								normalizedId.includes('/lodash') ||
-								normalizedId.includes('/classnames') ||
-								normalizedId.includes('/normalize-wheel') ||
-								normalizedId.includes('/resize-observer-polyfill')
-							) {
-								return 'common-utils';
-							}
-							// 其余较大的运行时库单独打包
-							const packageName = normalizedId.split('node_modules/')[1].split('/')[0];
-							const largePackages = ['pinia', 'vue-router', '@tsparticles'];
-							if (largePackages.some((pkg) => packageName.includes(pkg))) {
-								return packageName;
-							}
-							// 其他小型库归入 misc-vendor
-							return 'misc-vendor';
+						if (!normalizedId.includes('node_modules')) {
+							return;
+						}
+						// 1. 基础框架核心（纯粹的 Vue / Pinia / Vue-Router 生态）
+						if (
+							/[\\/]node_modules[\\/](vue|@vue[\\/][^\\/]+|pinia|vue-router|pinia-plugin-persistedstate)[\\/]/.test(
+								normalizedId,
+							)
+						) {
+							return 'vue-vendor';
+						}
+						// 2. Vant UI 移动端组件库
+						if (/[\\/]node_modules[\\/](vant|@vant[\\/][^\\/]+)[\\/]/.test(normalizedId)) {
+							return 'vant-vendor';
+						}
+						// 3. 图表库（合并 echarts 与底层 zrender，仅图表路由按需加载）
+						if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(normalizedId)) {
+							return 'echarts-vendor';
+						}
+						// 4. 大数高精度计算库（独立拆包，避免污染核心通用库）
+						if (/[\\/]node_modules[\\/]decimal\.js[\\/]/.test(normalizedId)) {
+							return 'decimal-vendor';
+						}
+						// 5. 核心通用工具库（网络通信、日期时间、国密加解密）
+						if (/[\\/]node_modules[\\/](axios|dayjs|crypto-es)[\\/]/.test(normalizedId)) {
+							return 'utils-vendor';
 						}
 					},
 				},

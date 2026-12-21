@@ -10,9 +10,9 @@
 				<div class="form-section">
 					<div class="section-header">
 						<div class="section-icon-box">
-							<component
-								:is="BoxIcon"
-								:size="20"
+							<van-icon
+								name="bag-o"
+								size="20"
 								class="section-icon"
 							/>
 						</div>
@@ -36,9 +36,9 @@
 							:maxlength="19"
 						>
 							<template #left-icon>
-								<component
-									:is="CodeIcon"
-									:size="16"
+								<van-icon
+									name="label-o"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -54,9 +54,9 @@
 							:maxlength="255"
 						>
 							<template #left-icon>
-								<component
-									:is="FileEditIcon"
-									:size="16"
+								<van-icon
+									name="edit"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -72,9 +72,9 @@
 							:maxlength="255"
 						>
 							<template #left-icon>
-								<component
-									:is="TypeIcon"
-									:size="16"
+								<van-icon
+									name="font-o"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -90,9 +90,9 @@
 							:maxlength="255"
 						>
 							<template #left-icon>
-								<component
-									:is="MessageSquareIcon"
-									:size="16"
+								<van-icon
+									name="chat-o"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -103,9 +103,9 @@
 				<div class="form-section">
 					<div class="section-header">
 						<div class="section-icon-box secondary">
-							<component
-								:is="CheckCircleIcon"
-								:size="20"
+							<van-icon
+								name="passed"
+								size="20"
 								class="section-icon"
 							/>
 						</div>
@@ -131,9 +131,9 @@
 							@click="choose('isValid')"
 						>
 							<template #left-icon>
-								<component
-									:is="CheckCircleIcon"
-									:size="16"
+								<van-icon
+									name="passed"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -153,9 +153,9 @@
 							show-word-limit
 						>
 							<template #left-icon>
-								<component
-									:is="FileEditIcon"
-									:size="16"
+								<van-icon
+									name="notes-o"
+									size="16"
 									class="field-icon"
 								/>
 							</template>
@@ -174,9 +174,9 @@
 						loading-text="正在保存..."
 					>
 						<template #icon>
-							<component
-								:is="SaveIcon"
-								:size="18"
+							<van-icon
+								name="success"
+								size="18"
 							/>
 						</template>
 						提交保存
@@ -194,20 +194,11 @@
 </template>
 
 <script setup lang="ts">
-import {
-	Box as BoxIcon,
-	Code as CodeIcon,
-	Type as TypeIcon,
-	FileEdit as FileEditIcon,
-	CheckCircle as CheckCircleIcon,
-	MessageSquare as MessageSquareIcon,
-	Save as SaveIcon,
-} from 'lucide-vue-next';
 import { showFailToast, showSuccessToast } from 'vant';
 import { label, rulesRef } from '@/views/finance/shopStockAttrs/config';
 import type { ShopStockAttrsData } from '@/views/finance/shopStockAttrs/config';
 import { addShopStockAttrs, updateShopStockAttrs, getShopStockAttrsDetail } from '@/views/finance/shopStockAttrs/api';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import type { DictInfo } from '@/views/common/config';
 import { getListName } from '@/views/common/config';
 import { getDictList } from '@/views/finance/dict/api';
@@ -239,21 +230,17 @@ const isValidInfo = ref<Info>({
 // [Methods]
 const choose = (type: string): void => {
 	navigator.vibrate?.(50);
-	switch (type) {
-		case 'isValid':
-			popInfo.value = isValidInfo.value;
-			break;
+	if (type === 'isValid') {
+		popInfo.value = isValidInfo.value;
 	}
 	popInfo.value.showFlag = true;
 };
 
 const selectInfo = (type: string, value: any, name: string): void => {
 	popInfo.value.showFlag = false;
-	switch (type) {
-		case 'isValid':
-			formInfo.value.isValid = value;
-			isValidName.value = name;
-			break;
+	if (type === 'isValid') {
+		formInfo.value.isValid = value;
+		isValidName.value = name;
 	}
 };
 
@@ -288,28 +275,29 @@ const onSubmit = async (): Promise<void> => {
 	}
 };
 
-const init = (): void => {
-	const id = route?.query?.id as string;
-	if (id) {
-		Promise.all([getShopStockAttrsDetail(id), getDictList('is_valid')])
-			.then((res: any) => {
-				if (res[0].code == '200') {
-					formInfo.value = res[0].data;
-				} else {
-					showFailToast(res[0]?.message || '查询详情失败');
-				}
-				getDictInfoList(res[1]?.data || []);
-			})
-			.catch(() => {
-				showFailToast('系统异常，请联系管理员');
-			});
-	} else {
-		getDictList('is_valid').then((res: any) => {
-			getDictInfoList(res.data || []);
-		});
-		formInfo.value = {
-			isValid: '1', // 默认有效
-		};
+const init = async (): Promise<void> => {
+	const id = route?.query?.id as string | undefined;
+
+	try {
+		// 1. 公共数据（字典）：统一提前加载并初始化
+		const dictRes: any = await getDictList('is_valid');
+		getDictInfoList(dictRes?.data || []);
+
+		// 2. 仅编辑模式按需拉取详情并回填
+		if (id) {
+			const res = await getShopStockAttrsDetail(id);
+			if (res.code == '200') {
+				formInfo.value = res.data;
+			} else {
+				showFailToast(res?.message || '查询详情失败');
+			}
+		} else {
+			formInfo.value = {
+				isValid: '1', // 默认有效
+			};
+		}
+	} catch {
+		showFailToast('系统异常，请联系管理员');
 	}
 };
 

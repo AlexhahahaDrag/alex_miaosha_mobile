@@ -41,9 +41,9 @@
 						>
 							<div class="attr-card__header">
 								<div class="attr-card__icon-box">
-									<component
-										:is="PackageIcon"
-										:size="20"
+									<van-icon
+										name="bag-o"
+										size="20"
 										class="attr-card__icon"
 									/>
 								</div>
@@ -111,13 +111,11 @@
 </template>
 
 <script lang="ts" setup>
-import { Package as PackageIcon } from 'lucide-vue-next';
 import { showSuccessToast, showFailToast } from 'vant';
-import type { ShopStockAttrsData } from './config';
+import type { ShopStockAttrsData } from '@/views/finance/shopStockAttrs/config';
 import type { UserManagerData } from '@/views/user/userManager/config';
 import { getShopStockAttrsPage, deleteShopStockAttrs } from '@/views/finance/shopStockAttrs/api';
 import { getUserManagerList } from '@/views/user/userManager/api';
-import { usePagination } from '@/composables/usePagination';
 import { useNavBar } from '@/composables/useNavBar';
 import { useTabBar } from '@/composables/useTabBar';
 import type { PageInfo } from '@/views/common/config/index';

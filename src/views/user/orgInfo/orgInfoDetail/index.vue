@@ -81,7 +81,7 @@ import { showFailToast, showSuccessToast } from 'vant';
 import type { OrgInfoData } from '@/views/user/orgInfo/config';
 import { useNavBar } from '@/composables/useNavBar';
 import { addOrgInfo, updateOrgInfo, getOrgInfoDetail } from '@/views/user/orgInfo/api';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import { getListName } from '@/views/common/config';
 import { getDictList } from '@/views/finance/dict/api';
 import type { DictInfo } from '@/views/finance/dict/api';
@@ -203,8 +203,8 @@ const init = async () => {
 	const id = route?.query?.id as string | string[] | undefined;
 	if (id) {
 		try {
-			const safeId = Array.isArray(id) ? id[0] : id;
-			const [detailRes, dictRes] = await Promise.all([getOrgInfoDetail(safeId || '-1'), getDictList('is_valid')]);
+			const safeId = Array.isArray(id) ? id[0] || '-1' : id;
+			const [detailRes, dictRes] = await Promise.all([getOrgInfoDetail(safeId), getDictList('is_valid')]);
 			const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
 			const { code: dictCode, data: dictData, message: dictMessage } = dictRes;
 			if (detailCode === '200' && detailData) {

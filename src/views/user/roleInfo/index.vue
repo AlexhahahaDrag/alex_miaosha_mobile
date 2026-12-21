@@ -1,11 +1,14 @@
-﻿<template>
+<template>
 	<common-pull-refresh
 		:style="{ height: 'calc(100% - 44px)' }"
 		v-model="isRefresh"
 		@refresh="refresh"
 		ref="pullRefresh"
 	>
-		<form action="/">
+		<form
+			action="/"
+			data-testid="rbac-role-search"
+		>
 			<!--
     <van-search
         v-model='searchInfo.typeCode'
@@ -40,6 +43,7 @@
 					:key="index"
 				>
 					<van-cell
+						data-testid="rbac-role-row"
 						:title="item.id"
 						:key="index"
 						is-link
@@ -71,6 +75,7 @@
 					</van-cell>
 					<template #right>
 						<van-button
+							data-testid="rbac-role-row-delete"
 							class="right_info"
 							@click="delRoleInfo(item.id)"
 							square
@@ -87,9 +92,8 @@
 </template>
 <script lang="ts" setup>
 import { showSuccessToast, showFailToast } from 'vant';
-import type { SearchInfo } from './roleInfoTs';
+import type { SearchInfo } from '@/views/user/roleInfo/roleInfoTs';
 import { useNavBar } from '@/composables/useNavBar';
-import { usePagination } from '@/composables/usePagination';
 import { getRoleInfoPage, deleteRoleInfo } from '@/views/user/roleInfo/api';
 import { getUserManagerList } from '@/views/user/userManager/api';
 import type { PageInfo } from '@/views/common/config/index';
@@ -208,7 +212,9 @@ function init() {
 	getUserInfoList();
 }
 
-void init();
+onMounted(() => {
+	void init();
+});
 </script>
 
 <style lang="less" scoped>

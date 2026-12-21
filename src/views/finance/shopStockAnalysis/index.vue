@@ -22,19 +22,19 @@
 			title="店总览"
 			name="1"
 		>
-			<ShopStockOverview v-bind="props"></ShopStockOverview>
+			<shop-stock-overview v-bind="props"></shop-stock-overview>
 		</van-tab>
 		<van-tab
 			title="店收支分析"
 			name="2"
 		>
-			<ShopStockInfoAnalysis v-bind="props"></ShopStockInfoAnalysis>
+			<shop-stock-info-analysis v-bind="props"></shop-stock-info-analysis>
 		</van-tab>
 		<van-tab
 			title="店收支明细"
 			name="3"
 		>
-			<ShopStockAnalysisDetail v-bind="props"></ShopStockAnalysisDetail>
+			<shop-stock-analysis-detail v-bind="props"></shop-stock-analysis-detail>
 		</van-tab>
 	</van-tabs>
 	<date-pop
@@ -46,11 +46,11 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive } from 'vue';
-import { useRoute } from 'vue-router';
-import dayjs, { type Dayjs } from 'dayjs';
+import ShopStockOverview from '@/views/finance/shopStockAnalysis/shopStockAnalysisDetail/shopStockOverview.vue';
+import ShopStockInfoAnalysis from '@/views/finance/shopStockAnalysis/shopStockAnalysisDetail/shopStockInfoAnalysis.vue';
+import ShopStockAnalysisDetail from '@/views/finance/shopStockAnalysis/shopStockAnalysisDetail/shopStockAnalysisDetail.vue';
 import { useNavBar } from '@/composables/useNavBar';
-import { datePickerFormatter } from '@/utils/dayjs';
+import { datePickerFormatter, formatMonth, nowDayjs, type Dayjs } from '@/utils/dayjs';
 import type { DatePickerInfo } from '@/utils/common';
 
 const route = useRoute();
@@ -63,7 +63,6 @@ useNavBar({
 });
 
 const DATE_FORMATTER = 'YYYY年MM月';
-const DATE_FORMAT_YYYYMM = 'YYYY-MM';
 
 const activeTab = ref<string>('2');
 
@@ -74,7 +73,7 @@ interface ShopStockAnalysisProps {
 
 const props = reactive<ShopStockAnalysisProps>({
 	activeTab: activeTab.value,
-	dateStr: dayjs().format(DATE_FORMAT_YYYYMM),
+	dateStr: formatMonth(),
 });
 
 const changeTab = (name: string) => {
@@ -82,7 +81,7 @@ const changeTab = (name: string) => {
 	activeTab.value = name;
 };
 
-const infoDateName = ref<string>(dayjs().format(DATE_FORMATTER));
+const infoDateName = ref<string>(nowDayjs().format(DATE_FORMATTER));
 
 const chooseDate = () => {
 	chooseDateInfo.value.showFlag = true;
@@ -91,7 +90,7 @@ const chooseDate = () => {
 const chooseDateInfo = ref<DatePickerInfo<Dayjs>>({
 	label: 'infoDate',
 	labelName: '月份选择',
-	selectValue: dayjs(),
+	selectValue: nowDayjs(),
 	showFlag: false,
 	columnsType: ['year', 'month'],
 	formatter: datePickerFormatter,
@@ -99,7 +98,7 @@ const chooseDateInfo = ref<DatePickerInfo<Dayjs>>({
 
 const selectDateInfo = (dateInfo: Dayjs, dateName: string) => {
 	chooseDateInfo.value.showFlag = false;
-	props.dateStr = dayjs(dateInfo).format(DATE_FORMAT_YYYYMM);
+	props.dateStr = formatMonth(dateInfo);
 	infoDateName.value = dateName;
 	chooseDateInfo.value.selectValue = dateInfo;
 };

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 	<van-form
 		@submit="onSubmit"
 		:rules="rulesRef"
@@ -59,21 +59,13 @@
 
 <script setup lang="ts">
 import { showFailToast, showSuccessToast } from 'vant';
-import { label, rulesRef } from './roleInfoDetailTs';
+import { label, rulesRef } from '@/views/user/roleInfo/roleInfoDetail/roleInfoDetailTs';
 import { useNavBar } from '@/composables/useNavBar';
 import { getListName } from '@/views/common/config';
 import { addRoleInfo, updateRoleInfo, getRoleInfoDetail } from '@/views/user/roleInfo/api';
 import type { RoleInfoData } from '@/views/user/roleInfo/config';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import { getDictList, type DictInfo } from '@/views/finance/dict/api';
-
-interface RoleInfoDetailForm extends RoleInfoData {
-	id?: string;
-	roleCode?: string;
-	roleName?: string;
-	summary?: string;
-	status?: string | number | null;
-}
 
 const route = useRoute();
 const router = useRouter();
@@ -83,7 +75,7 @@ useNavBar({
 	visible: true,
 });
 
-const formInfo = ref<RoleInfoDetailForm>({});
+const formInfo = ref<RoleInfoData>({});
 
 const popInfo = ref<Info<DictInfo>>({ showFlag: false });
 
@@ -101,21 +93,17 @@ const statusInfo = ref<Info<DictInfo>>({
 });
 
 const choose = (type: string) => {
-	switch (type) {
-		case 'status':
-			popInfo.value = statusInfo.value;
-			break;
+	if (type === 'status') {
+		popInfo.value = statusInfo.value;
 	}
 	popInfo.value.showFlag = true;
 };
 
 const selectInfo = (type: string, value: string, name: string) => {
 	popInfo.value.showFlag = false;
-	switch (type) {
-		case 'status':
-			formInfo.value.status = value;
-			statusName.value = name;
-			break;
+	if (type === 'status') {
+		formInfo.value.status = value;
+		statusName.value = name;
 	}
 };
 
@@ -150,11 +138,11 @@ async function init() {
 	const id = route?.query?.id as string | undefined;
 	if (id) {
 		try {
-			const [detailRes, dictRes] = await Promise.all([getRoleInfoDetail(id || '-1'), getDictList('is_valid')]);
+			const [detailRes, dictRes] = await Promise.all([getRoleInfoDetail(id), getDictList('is_valid')]);
 			const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
 			const { code: dictCode, data: dictData, message: dictMessage } = dictRes;
 			if (detailCode === '200') {
-				formInfo.value = (detailData as RoleInfoDetailForm) || {};
+				formInfo.value = (detailData as RoleInfoData) || {};
 			} else {
 				showFailToast(detailMessage || '查询详情失败，请联系管理员！');
 			}
@@ -169,7 +157,9 @@ async function init() {
 	}
 }
 
-void init();
+onMounted(() => {
+	void init();
+});
 </script>
 <style lang="less" scoped>
 .subButton {

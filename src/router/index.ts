@@ -1,15 +1,15 @@
+import { markRaw } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { showFailToast } from 'vant';
 import type { MenuDataItem } from './typing';
 import Layout from '@/layouts/index.vue';
 import { useUserStore } from '@/store/modules/user/user';
+import { canAccessRoutePermission, type RouteAccessOptions } from '@/utils/permission';
+import { getUserMenusApi } from '@/views/login/api';
 import type { MenuInfoData } from '@/views/user/menuInfo/config';
 
-const modules = import.meta.glob([
-	'@/views/**/**.vue',
-	'!@/views/common/nav-bar/index.vue',
-	'!@/views/common/tab-bar/index.vue',
-]);
+const modules = import.meta.glob('@/views/**/**.vue');
 
 const pageInfo = {
 	dashboard: '/src/views/home/index.vue',
@@ -17,28 +17,47 @@ const pageInfo = {
 	about: '/src/views/user/index.vue',
 	myself: '/src/views/user/userManager/index.vue',
 	login: '/src/views/login/index.vue',
-	'404': '/src/views/common/error/404.vue',
+	'404': '/src/views/error/404.vue',
 };
 
 const fallbackView = modules[pageInfo['404']];
 
+const resolveRawComponentPath = (component: string): string => {
+	if (component.startsWith('/src/')) {
+		return component;
+	}
+	if (component.startsWith('/')) {
+		return `/src${component}`;
+	}
+	return `/src/views/${component}`;
+};
+
 const resolveViewComponent = (componentPath?: string | null) => {
 	if (!componentPath) {
-		return fallbackView;
+		return markRaw(fallbackView);
 	}
 
 	if (componentPath === 'Layout') {
-		return Layout;
+		return markRaw(Layout);
 	}
 
-	return modules[componentPath] ?? fallbackView;
+	const rawPath = resolveRawComponentPath(componentPath);
+
+	// 向后兼容归一化：将正式环境老数据库中的 /src/views/finance/ 路径无缝映射到现有的 /src/views/selfFinance/，彻底杜绝 404
+	const path = rawPath
+		.replace('/src/views/finance/financeManager', '/src/views/selfFinance/financeManager')
+		.replace('/src/views/finance/financeAnalysis', '/src/views/selfFinance/financeAnalysis')
+		.replace('/src/views/finance/accountRecordInfo', '/src/views/selfFinance/accountRecordInfo');
+
+	const comp = modules[path] ?? modules[rawPath] ?? modules[componentPath] ?? fallbackView;
+	return typeof comp === 'object' && comp !== null ? markRaw(comp) : comp;
 };
 
 export const routes: MenuDataItem[] = [
 	{
 		name: 'home',
 		path: '/',
-		component: Layout,
+		component: markRaw(Layout),
 		redirect: '/dashboard',
 		meta: {
 			title: '首页',
@@ -117,27 +136,88 @@ export const routes: MenuDataItem[] = [
 	},
 ];
 
+const BASE_ROUTE_COUNT = routes.length;
+const BASE_ROUTE_NAMES = new Set<string>([
+	'home',
+	'dashboard',
+	'message',
+	'messageManager',
+	'myself',
+	'about',
+	'myselfInfo',
+	'login',
+]);
+
+export const routesVersion = ref<number>(0);
+
 const router = createRouter({
 	history: createWebHashHistory(),
 	routes,
 });
 
 let dynamicRouter = [] as RouteRecordRaw[];
-let isAdded = false;
+let menuLoadPromise: Promise<boolean> | null = null;
 
-router.beforeEach((to, _from) => {
+const removeDynamicRoutesFromRouter = () => {
+	dynamicRouter.forEach((route) => {
+		if (route.name && router.hasRoute(route.name)) {
+			router.removeRoute(route.name);
+		}
+	});
+	// 兜底清除可能残留的非底座命名路由，防止 router.hasRoute 误判导致 routes.push 被跳过
+	router.getRoutes().forEach((record) => {
+		if (record.name && !BASE_ROUTE_NAMES.has(String(record.name)) && router.hasRoute(record.name)) {
+			router.removeRoute(record.name);
+		}
+	});
+	dynamicRouter = [];
+};
+
+const ensureMenusLoaded = async (userStore: ReturnType<typeof useUserStore>): Promise<boolean> => {
+	if (userStore.getMenuInfo?.length) {
+		return true;
+	}
+	if (!menuLoadPromise) {
+		menuLoadPromise = (async () => {
+			try {
+				const { code, data, message: messageInfo } = await getUserMenusApi();
+				if (code == '200' && data?.length) {
+					userStore.setMenuInfo(data);
+					return true;
+				}
+				showFailToast(messageInfo || '加载菜单失败');
+				userStore.resetState();
+				return false;
+			} catch (error: unknown) {
+				console.error('加载用户菜单失败：', error);
+				showFailToast('加载菜单失败，请重新登录');
+				userStore.resetState();
+				return false;
+			} finally {
+				menuLoadPromise = null;
+			}
+		})();
+	}
+	return menuLoadPromise;
+};
+
+router.beforeEach(async (to) => {
 	const userStore = useUserStore();
 	if (to.path == '/login') {
-		isAdded = false;
+		if (userStore.getToken) {
+			return { path: '/' };
+		}
 		return true;
 	}
 
 	if (userStore.getToken) {
-		if (!userStore.getRouteStatus || !isAdded) {
-			dynamicRouter = [];
+		if (!userStore.getRouteStatus || routes.length <= BASE_ROUTE_COUNT) {
+			const loaded = await ensureMenusLoaded(userStore);
+			if (!loaded) {
+				return { name: 'login' };
+			}
 			addRouter();
-			isAdded = true;
-			if (routes.length > 5) {
+			if (routes.length > BASE_ROUTE_COUNT) {
 				return { ...to, replace: true };
 			}
 		}
@@ -146,20 +226,41 @@ router.beforeEach((to, _from) => {
 	return { name: 'login' };
 });
 
+const buildRouteAccess = (userStore: ReturnType<typeof useUserStore>): RouteAccessOptions => {
+	const roleInfo = userStore.getRoleInfo;
+	return {
+		superAdmin: userStore.getSuperAdmin,
+		permissionCodes: userStore.getPermissionCodes,
+		roleCode: getRoleCode(roleInfo),
+		permissionList: getPermissionList(roleInfo),
+	};
+};
+
+const hasAnyRouteAccess = (access: RouteAccessOptions): boolean =>
+	access.superAdmin ||
+	access.roleCode === 'super_super' ||
+	!!access.permissionCodes.length ||
+	!!access.permissionList?.length;
+
 const addRouter = () => {
+	removeDynamicRoutesFromRouter();
+	routes.splice(BASE_ROUTE_COUNT);
 	const userStore = useUserStore();
 	if (userStore.getMenuInfo?.length) {
-		const roleInfo = userStore.getRoleInfo;
-		const roleCode = getRoleCode(roleInfo);
-		const permissionList = getPermissionList(roleInfo);
-		if (roleCode !== 'super_super' && !permissionList.length) {
+		const access = buildRouteAccess(userStore);
+		if (!hasAnyRouteAccess(access)) {
 			userStore.changeRouteStatus(true);
+			routesVersion.value += 1;
 			return;
 		}
-		userStore.getMenuInfo.forEach((item: MenuInfoData) => {
-			if (judgePermission(permissionList, getStringField(item, 'permissionCode'), roleCode)) {
-				const newRouter = getChildren(item, permissionList, roleCode);
-				if (newRouter.name && !router.hasRoute(newRouter.name)) {
+		const clonedMenus: MenuInfoData[] = structuredClone(toRaw(userStore.getMenuInfo));
+		clonedMenus.forEach((item: MenuInfoData) => {
+			if (judgePermission(getStringField(item, 'permissionCode'), access)) {
+				const newRouter = getChildren(item, access);
+				if (newRouter.name) {
+					if (router.hasRoute(newRouter.name)) {
+						router.removeRoute(newRouter.name);
+					}
 					router.addRoute(newRouter);
 					dynamicRouter.push(newRouter);
 					routes.push(newRouter);
@@ -168,6 +269,7 @@ const addRouter = () => {
 		});
 	}
 	userStore.changeRouteStatus(true);
+	routesVersion.value += 1;
 };
 
 interface PermissionItem {
@@ -195,11 +297,7 @@ const getPermissionList = (roleInfo: unknown): PermissionItem[] => {
 	return Array.isArray(list) ? (list as PermissionItem[]) : [];
 };
 
-const getChildren = (
-	item: MenuInfoData,
-	permissionList: PermissionItem[] | undefined,
-	roleCode?: string,
-): MenuDataItem => {
+const getChildren = (item: MenuInfoData, access: RouteAccessOptions): MenuDataItem => {
 	const path = getStringField(item, 'path');
 	const component = getStringField(item, 'component');
 	const redirect = getStringField(item, 'redirect');
@@ -227,10 +325,14 @@ const getChildren = (
 	const children = getChildrenField(item);
 	if (children.length) {
 		children.forEach((childItem: MenuInfoData) => {
-			if (judgePermission(permissionList, getStringField(childItem, 'permissionCode'), roleCode)) {
-				const cur = getChildren(childItem, permissionList, roleCode);
+			if (judgePermission(getStringField(childItem, 'permissionCode'), access)) {
+				const cur = getChildren(childItem, access);
 				if (cur.name && !router.hasRoute(cur.name)) {
 					routeInfo.children?.push(cur);
+					if (getStringField(childItem, 'component') !== 'Layout' && cur.children?.length) {
+						const nestedRoutes = cur.children.splice(0);
+						routeInfo.children?.push(...nestedRoutes);
+					}
 				}
 			}
 		});
@@ -240,39 +342,19 @@ const getChildren = (
 
 router.afterEach(() => {});
 
-const judgePermission = (
-	permissionList: PermissionItem[] | undefined,
-	permissionCode?: string,
-	roleCode?: string,
-) => {
-	if (!permissionCode) {
-		return true;
-	}
-	if (roleCode === 'super_super') {
-		return true;
-	}
-	if (!permissionList?.length) {
-		return false;
-	}
-	for (const item of permissionList) {
-		if (item?.permissionCode === permissionCode) {
-			return true;
-		}
-	}
-	return false;
-};
+router.onError((error) => {
+	console.error('路由导航异常：', error);
+	showFailToast('页面加载失败，请刷新重试');
+});
+
+const judgePermission = (permissionCode: string | undefined, access: RouteAccessOptions) =>
+	canAccessRoutePermission(permissionCode, access);
 
 export const refreshRouter = () => {
-	dynamicRouter.forEach((route) => {
-		if (route.name) {
-			router.removeRoute(route.name);
-			const index = routes.findIndex((item) => item.name === route.name);
-			if (index > -1) {
-				routes.splice(index, 1);
-			}
-		}
-	});
-	dynamicRouter = [];
+	removeDynamicRoutesFromRouter();
+	routes.splice(BASE_ROUTE_COUNT);
+	useUserStore().changeRouteStatus(false);
+	routesVersion.value += 1;
 };
 
 export default router;

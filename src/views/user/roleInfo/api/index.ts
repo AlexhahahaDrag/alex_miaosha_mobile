@@ -1,4 +1,4 @@
-﻿import type { RoleInfoData } from '../config';
+﻿import type { RoleInfoData } from '@/views/user/roleInfo/config';
 import { getData, postData, putData, deleteData, baseService } from '@/views/common/api';
 import type { CommonPageResult, ResponseBody } from '@/types/api';
 
@@ -19,6 +19,13 @@ export function getRoleInfoPage(
 		pageNum: pageNum ?? 1,
 		pageSize: pageSize ?? 10,
 	});
+}
+
+// 角色信息表无独立 /list 接口，沿用分页接口取较大页容量作为下拉/picker 选项来源
+export function getRoleInfoList(
+	params?: RoleInfoData,
+): Promise<ResponseBody<CommonPageResult<RoleInfoData>>> {
+	return getRoleInfoPage(params || {}, 1, 1000);
 }
 
 export function getRoleInfoDetail(id: string): Promise<ResponseBody<RoleInfoData>> {

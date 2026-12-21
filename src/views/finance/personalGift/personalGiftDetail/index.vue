@@ -58,14 +58,17 @@
 </template>
 
 <script setup lang="ts">
-import dayjs, { type Dayjs } from 'dayjs';
 import { showFailToast, showSuccessToast } from 'vant';
-import { rulesRef, type PersonalGiftData, labelMap } from '../config';
-import { getPersonalGiftDetail, addPersonalGift, editPersonalGift } from '../api/personalGiftTs';
+import { rulesRef, type PersonalGiftData, labelMap } from '@/views/finance/personalGift/config';
+import {
+	getPersonalGiftDetail,
+	addPersonalGift,
+	editPersonalGift,
+} from '@/views/finance/personalGift/api/personalGiftTs';
 import { getListName } from '@/views/common/config';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import { getRoutePathByName } from '@/utils/router';
-import { datePickerFormatter } from '@/utils/dayjs';
+import { datePickerFormatter, formatDayjs, nowDayjs, type Dayjs } from '@/utils/dayjs';
 import type { DatePickerInfo } from '@/utils/common';
 import type { DictInfo } from '@/views/finance/dict/api';
 import { getDictList } from '@/views/finance/dict/api';
@@ -178,7 +181,7 @@ const chooseDateInfo = ref<DatePickerInfo<Dayjs>>({
 	label: 'eventTime',
 	labelName: labelMap.eventTime,
 	rule: rulesRef.eventTime,
-	selectValue: dayjs(),
+	selectValue: nowDayjs(),
 	showFlag: false,
 	formatter: datePickerFormatter,
 });
@@ -245,27 +248,32 @@ const initInfoDate = (infoDate: Dayjs) => {
 // 统一数据获取逻辑，减少重复代码
 const init = async () => {
 	const id: string = route?.query?.id as string;
-	// 统一获取字典数据，无论是否有 id
-	const [detailRes, dictRes] = await Promise.all([
-		id ? getPersonalGiftDetail(id || '0') : Promise.resolve({ code: '200', data: {} }),
-		getDictList('gift_action'),
-	]);
-	if (id) {
-		if (detailRes.code == '200') {
-			formInfo.value = detailRes?.data || {};
-			formInfo.value.eventTime = dayjs(formInfo.value.eventTime);
+	try {
+		// 统一获取字典数据，无论是否有 id
+		const [detailRes, dictRes] = await Promise.all([
+			id ? getPersonalGiftDetail(id) : Promise.resolve({ code: '200', data: {} }),
+			getDictList('gift_action'),
+		]);
+		if (id) {
+			if (detailRes.code == '200') {
+				formInfo.value = detailRes?.data || {};
+				formInfo.value.eventTime = formatDayjs(formInfo.value.eventTime);
+			} else {
+				showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+			}
 		} else {
-			showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+			formInfo.value = {
+				eventTime: nowDayjs(),
+			};
 		}
-	} else {
-		formInfo.value = {
-			eventTime: dayjs(),
-		};
+		getDictInfoList(dictRes?.data || []);
+		initInfoDate((formInfo.value?.eventTime as Dayjs) || nowDayjs());
+	} catch {
+		showFailToast('初始化失败，请联系管理员！');
 	}
-	getDictInfoList(dictRes?.data || []);
-	initInfoDate((formInfo.value?.eventTime as Dayjs) || dayjs());
 };
 
-init();
+onMounted(() => {
+	void init();
+});
 </script>
-<style lang="less" scoped></style>

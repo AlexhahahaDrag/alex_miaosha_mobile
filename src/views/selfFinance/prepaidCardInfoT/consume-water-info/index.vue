@@ -1,4 +1,4 @@
-﻿<template>
+<template>
 	<div class="transaction-history">
 		<!-- Main Content -->
 		<div class="main-content">
@@ -187,17 +187,16 @@
 
 <script setup lang="ts">
 import { showFailToast } from 'vant';
-import { typeIconMap } from '../config/index';
-import { getPrepaidCardInfoList } from '../api';
-import { useNavBar } from '@/composables/useNavBar';
-import { usePagination } from '@/composables/usePagination';
-import { getFormatTimeInfo } from '@/utils/dayjs';
+import { typeIconMap } from '@/views/selfFinance/prepaidCardInfoT/config/index';
 import {
+	getPrepaidCardInfoList,
 	getConsumeCardRecordPage,
 	type TransactionRecord,
 	type TransactionQueryParams,
-} from '@/views/finance/consumeCardRecord/api';
-import filterIcon from '@/assets/icons/shop/filter.svg';
+} from '@/views/selfFinance/prepaidCardInfoT/api';
+import { useNavBar } from '@/composables/useNavBar';
+import { getFormatTimeInfo } from '@/utils/dayjs';
+import filterIcon from '@/assets/images/shop/filter.svg';
 
 const route = useRoute();
 
@@ -216,7 +215,7 @@ const refreshing = ref<boolean>(false); // 是否下拉刷新
 const transactionList = ref<TransactionRecord[]>([]);
 const { pagination, resetPagination, setTotal, nextPage } = usePagination();
 const hasMore = ref<boolean>(true);
-const finished = ref(false); // List 组件完成状态
+const finished = ref<boolean>(false); // List 组件完成状态
 
 // 筛选参数
 const filterParams = reactive<TransactionQueryParams>({
@@ -227,17 +226,9 @@ const filterParams = reactive<TransactionQueryParams>({
 const activeFilter = ref('all');
 
 // 按日期分组的交易记录
-const groupedTransactions = computed(() => {
-	const groups: Record<string, TransactionRecord[]> = {};
-	transactionList.value.forEach((transaction) => {
-		const date = formatDateGroup(transaction.consumeTime);
-		if (!groups[date]) {
-			groups[date] = [];
-		}
-		groups[date].push(transaction);
-	});
-	return groups;
-});
+const groupedTransactions = computed(() =>
+	Object.groupBy(transactionList.value, (transaction) => formatDateGroup(transaction.consumeTime)),
+);
 
 // 格式化日期分组
 function formatDateGroup(dateStr: string): string {
@@ -271,9 +262,9 @@ function getCategoryIcon(type: string): string {
 }
 
 // ========== 筛选弹窗（卡片与日期范围） ==========
-const filterVisible = ref(false);
-const cardPickerVisible = ref(false);
-const calendarVisible = ref(false);
+const filterVisible = ref<boolean>(false);
+const cardPickerVisible = ref<boolean>(false);
+const calendarVisible = ref<boolean>(false);
 
 const cardColumns = ref<Array<{ text: string; value: string | number }>>([{ text: '全部卡片', value: '' }]);
 const selectedCardId = ref<string | number | ''>('');
@@ -467,10 +458,9 @@ const init = () => {
 	filterParams.cardId = route.query.cardId as string;
 };
 
-init();
-
-// 组件挂载时获取数据
+// 组件挂载时初始化并获取数据
 onMounted(() => {
+	init();
 	fetchTransactionData();
 });
 </script>
@@ -478,7 +468,10 @@ onMounted(() => {
 <style lang="less" scoped>
 .transaction-history {
 	width: 100%;
-	min-height: 100vh;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 	position: relative;
 }
 
@@ -514,10 +507,16 @@ onMounted(() => {
 }
 
 .main-content {
-	padding: 10px;
+	flex: 1;
+	min-height: 0;
+	padding: 10px 10px 72px;
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
+	:deep(.common-pull-refresh-wrapper) {
+		flex: 1;
+		min-height: 0;
+	}
 	background: linear-gradient(to bottom, #f2f3f5, #f2f3f5);
 }
 

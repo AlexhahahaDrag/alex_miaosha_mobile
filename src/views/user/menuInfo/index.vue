@@ -1,105 +1,100 @@
-﻿<template>
-	<common-pull-refresh
-		:style="{ height: 'calc(100% - 44px)' }"
-		v-model="isRefresh"
-		@refresh="refresh"
-		ref="pullRefresh"
-	>
-		<form action="/">
-			<!--
-    <van-search
-        v-model='searchInfo.typeCode'
-        show-action
-        placeholder='璇疯緭鍏ユ悳绱㈠叧閿瘝'
-        @search='onSearch'
-        @cancel='onCancel'
-        action-text="娓呯┖"/>
-    -->
-		</form>
-		<van-divider
-			:style="{
-				color: '#1989fa',
-				borderColor: 'grey',
-			}"
-		></van-divider>
-		<van-empty
-			v-if="dataSource.length == 0"
-			description="鏆傛棤鏁版嵁"
-		></van-empty>
-		<van-list
-			v-else
-			v-model:loading="loading"
-			:finished="finished"
-			finished-text="没有更多了"
-			@load="onRefresh"
-		>
-			<van-cell-group>
-				<van-swipe-cell
-					v-for="(item, index) in dataSource"
-					:before-close="beforeClose"
-					:key="index"
+<template>
+	<div class="menu-page">
+		<!-- 顶部概览与检索控制卡（主题色 --xxx 驱动） -->
+		<section class="menu-toolbar-card">
+			<div class="toolbar-meta-row">
+				<div class="meta-badges">
+					<span class="meta-pill">一级目录 {{ rootCount }}</span>
+					<span class="meta-pill">总节点 {{ totalNodeCount }}</span>
+				</div>
+				<button
+					type="button"
+					class="toggle-all-btn"
+					data-testid="rbac-menu-btn-toggle-all"
+					@click="toggleExpandAll"
 				>
-					<van-cell
-						:title="item.id"
-						:key="index"
-						is-link
-						:to="{
-							path: '/user/menuInfo/menuInfoDetail',
-							query: { id: item.id },
-						}"
-					>
-						<template #label>
-							<div class="iconClass">
-								<div
-									class="icon"
-									style="background-color: #ffcc00"
-								>
-									{{ item.name }}
-								</div>
-							</div>
-						</template>
-						<template #right-icon>
-							<div class="text-right">
-								<div style="display: flex">
-									<div class="van-ellipsis">
-										{{ item.path }}
-									</div>
-								</div>
-								<div :class="true ? 'rightDiv' : 'rightRedDiv'">
-									item.component+item.redirect+item.icon+item.hideInMenu+item.parentId+item.summary+item.status+item.orderBy+;
-								</div>
-							</div>
-						</template>
-					</van-cell>
-					<template #right>
-						<van-button
-							class="right_info"
-							@click="delMenuInfo(item.id)"
-							square
-							type="danger"
-							text="鍒犻櫎"
-						/>
-					</template>
-					<van-divider class="dividerClass"></van-divider>
-				</van-swipe-cell>
-			</van-cell-group>
-		</van-list>
-	</common-pull-refresh>
-	<van-back-top></van-back-top>
+					<van-icon :name="expandAll ? 'arrow-up' : 'arrow-down'" />
+					<span>{{ expandAll ? '全部折叠' : '全部展开' }}</span>
+				</button>
+			</div>
+
+			<van-search
+				v-model="searchKeyword"
+				placeholder="搜索菜单名称或路由路径"
+				shape="round"
+				clearable
+				class="menu-search"
+				data-testid="rbac-menu-search"
+			/>
+		</section>
+
+		<!-- 加载态骨架屏 -->
+		<section
+			v-if="loading"
+			class="menu-skeleton-list"
+			data-testid="menu-tree-skeleton"
+		>
+			<div
+				v-for="idx in 4"
+				:key="`menu-sk-${idx}`"
+				class="sk-group-card"
+			>
+				<div class="sk-row">
+					<div class="shimmer-bar sk-icon"></div>
+					<div class="sk-text">
+						<div class="shimmer-bar sk-w-110 sk-h-15"></div>
+						<div class="shimmer-bar sk-w-150 sk-h-11 sk-mt-6"></div>
+					</div>
+					<div class="shimmer-bar sk-switch"></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- 空状态 -->
+		<div
+			v-else-if="filteredTreeData.length === 0"
+			class="empty-card"
+		>
+			<van-empty :description="searchKeyword ? '未找到匹配的菜单项' : '暂无菜单数据'" />
+		</div>
+
+		<!-- 树形菜单卡片流 -->
+		<div
+			v-else
+			class="menu-tree-list"
+			data-testid="rbac-menu-tree"
+		>
+			<div
+				v-for="node in filteredTreeData"
+				:key="node.id"
+				class="menu-root-card"
+			>
+				<menu-tree-item
+					:node="node"
+					:default-expanded="expandAll"
+					:expand-version="expandVersion"
+					@changed="refresh"
+				/>
+			</div>
+		</div>
+
+		<van-back-top />
+	</div>
 </template>
+
 <script lang="ts" setup>
-import { showSuccessToast, showFailToast } from 'vant';
-import type { SearchInfo } from './menuInfoTs';
+import { showFailToast } from 'vant';
 import { useNavBar } from '@/composables/useNavBar';
-import { usePagination } from '@/composables/usePagination';
-import { getMenuInfoPage, deleteMenuInfo } from '@/views/user/menuInfo/api';
-import { getUserManagerList } from '@/views/user/userManager/api';
-import type { PageInfo } from '@/views/common/config/index';
+import { useTabBar } from '@/composables/useTabBar';
+import { getMenuInfoTree } from '@/views/user/menuInfo/api';
+import type { MenuInfoData } from '@/views/user/menuInfo/config';
+import MenuTreeItem from '@/views/user/menuInfo/menuTreeItem.vue';
 
 const router = useRouter();
 const route = useRoute();
+
 useNavBar({
-	title: route?.meta?.title || '璐㈠姟绠＄悊11',
+	title: (route?.meta?.title as string) || '个人菜单管理',
 	rightIcon: 'plus',
 	leftPath: '/',
 	visible: true,
@@ -107,128 +102,234 @@ useNavBar({
 		router.push({ path: '/user/menuInfo/menuInfoDetail' });
 	},
 });
+
+useTabBar({ visible: false });
+
 const loading = ref<boolean>(false);
-const dataSource = ref<Params[]>([]);
-const searchInfo = ref<SearchInfo>({});
+const treeData = ref<MenuInfoData[]>([]);
+const searchKeyword = ref<string>('');
+const expandAll = ref<boolean>(true);
+const expandVersion = ref<number>(0);
 
-const finished = ref<boolean>(false); //鍔犺浇鏄惁宸茬粡娌℃湁鏇村鏁版嵁
-const isRefresh = ref<boolean>(false); //鏄惁涓嬫媺鍒锋柊
-const { pagination, resetPagination, setTotal, nextPage } = usePagination();
+const toggleExpandAll = () => {
+	expandAll.value = !expandAll.value;
+	expandVersion.value += 1;
+};
 
-// const onSearch = () => {
-//  pagination.value.current = 1;
-//  dataSource.value = []
-//  onRefresh();
-// };
-// const onCancel = () => {
-//   searchInfo.value.typeCode = '';
-//   pagination.value.current = 0;
-//   dataSource.value = [];
-//   getFinancePage(searchInfo.value, pagination.value);
-// };
+const countNodes = (nodes: MenuInfoData[]): number => {
+	let count = 0;
+	for (const n of nodes) {
+		count += 1;
+		if (n.children?.length) {
+			count += countNodes(n.children);
+		}
+	}
+	return count;
+};
 
-async function query(param: SearchInfo, cur: PageInfo) {
+const rootCount = computed(() => treeData.value.length);
+const totalNodeCount = computed(() => countNodes(treeData.value));
+
+// 非破坏性树过滤（不污染原始 children 引用）
+const filterMenuTree = (nodes: MenuInfoData[], kw: string): MenuInfoData[] => {
+	if (!kw) return nodes;
+	const lower = kw.toLowerCase();
+	const result: MenuInfoData[] = [];
+	for (const node of nodes) {
+		const titleMatch = String(node.title || node.name || '')
+			.toLowerCase()
+			.includes(lower);
+		const pathMatch = String(node.path || '')
+			.toLowerCase()
+			.includes(lower);
+		const matchedChildren = node.children?.length ? filterMenuTree(node.children, kw) : [];
+		if (titleMatch || pathMatch || matchedChildren.length > 0) {
+			result.push({
+				...node,
+				children: matchedChildren.length > 0 ? matchedChildren : node.children,
+			});
+		}
+	}
+	return result;
+};
+
+const filteredTreeData = computed(() => filterMenuTree(treeData.value, searchKeyword.value.trim()));
+
+// RBAC-MB-MENU-001：消费后端 /menu-info/tree 做层级展示/下钻，与登录态 menu_all_tree 隔离
+async function refresh() {
 	loading.value = true;
-	getMenuInfoPage(param, cur?.current ? cur.current : 1, cur?.pageSize || 10)
-		.then((res) => {
-			if (res?.code == '200') {
-				dataSource.value = [...dataSource.value, ...res.data.records];
-				setTotal(res.data.total);
-				nextPage();
-				if ((pagination.total || 0) <= dataSource.value.length) {
-					finished.value = true;
-				}
-			} else {
-				showFailToast((res && res.message) || '查询列表失败，请联系管理员！');
-			}
-		})
-		.finally(() => {
-			isRefresh.value = false;
-			loading.value = false;
-		});
-}
-
-const userMap = {};
-function getUserInfoList() {
-	getUserManagerList({}).then((res) => {
-		if (res.code == '200') {
-			if (res?.data) {
-				res.data.forEach((user: { id: string | number; nickName: string }) => {
-					userMap[user.id] = user.nickName;
-				});
-			}
+	try {
+		const { code, data, message } = await getMenuInfoTree();
+		if (code === '200') {
+			treeData.value = data || [];
 		} else {
-			showFailToast((res && res.message) || '查询列表失败，请联系管理员！');
+			showFailToast(message || '查询菜单层级失败，请联系管理员！');
 		}
-	});
+	} finally {
+		loading.value = false;
+	}
 }
 
-const refresh = () => {
-	resetPagination();
-	dataSource.value = [];
-	query(searchInfo.value, pagination);
-};
-
-const onRefresh = () => {
-	query(searchInfo.value, pagination);
-};
-
-const beforeClose = (_e: unknown): void => {
-	// console.log(e);
-};
-
-const delMenuInfo = (id: string) => {
-	deleteMenuInfo(`${id}`).then((res) => {
-		if (res?.code == '200') {
-			refresh();
-			showSuccessToast((res && res.message) || '删除成功！');
-		} else {
-			showFailToast((res && res.message) || '鍒犻櫎澶辫触锛岃鑱旂郴绠＄悊鍛橈紒');
-		}
-	});
-};
-
-function init() {
-	dataSource.value = [];
-	resetPagination();
-	query(searchInfo.value, pagination);
-	//鑾峰彇鐢ㄦ埛淇℃伅
-	getUserInfoList();
-}
-
-void init();
+onMounted(() => {
+	void refresh();
+});
 </script>
 
-<style lang="less">
-.right_info {
-	height: 100%;
+<style lang="less" scoped>
+.menu-page {
+	min-height: 100%;
+	background: var(--theme-login-bg, #f6f8fb);
+	padding: 12px 14px calc(24px + env(safe-area-inset-bottom));
+	box-sizing: border-box;
+	transition: background 0.3s ease;
 }
 
-.rightDiv {
-	margin-top: 10px;
-	text-align: right;
+.menu-toolbar-card {
+	background: #ffffff;
+	border-radius: 16px;
+	padding: 12px 14px 10px;
+	margin-bottom: 12px;
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+
+	.toolbar-meta-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 10px;
+	}
+
+	.meta-badges {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.meta-pill {
+		font-size: 11.5px;
+		font-weight: 600;
+		padding: 3px 10px;
+		border-radius: 9999px;
+		background: var(--theme-soft-bg, rgba(59, 130, 246, 0.12));
+		color: var(--primary-color, #3b82f6);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.toggle-all-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		border: 1px solid var(--theme-border-color, rgba(59, 130, 246, 0.28));
+		background: #ffffff;
+		color: var(--primary-color, #3b82f6);
+		font-size: 12px;
+		font-weight: 600;
+		padding: 4px 10px;
+		border-radius: 9999px;
+		cursor: pointer;
+		transition: all 0.15s ease;
+
+		&:active {
+			background: var(--theme-soft-bg, rgba(59, 130, 246, 0.12));
+			transform: scale(0.96);
+		}
+	}
+
+	.menu-search {
+		padding: 0;
+
+		:deep(.van-search__content) {
+			background: #f8fafc;
+			border-radius: 12px;
+		}
+	}
 }
 
-.rightRedDiv {
-	margin-top: 10px;
-	text-align: right;
-	color: red;
-}
-
-.iconClass {
-	margin-top: 10px;
+.menu-tree-list {
 	display: flex;
-}
-.van-ellipsis {
-	width: 130px;
-	text-align: right;
+	flex-direction: column;
+	gap: 10px;
 }
 
-.dividerClass {
-	color: #1989fa;
-	border-color: grey;
-	padding: 0 16px;
-	margin-top: 0px;
-	margin-bottom: 0px;
+.menu-root-card {
+	background: #ffffff;
+	border-radius: 16px;
+	overflow: hidden;
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.empty-card {
+	background: #ffffff;
+	border-radius: 16px;
+	padding: 24px 12px;
+	box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.menu-skeleton-list {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+
+	.sk-group-card {
+		background: #ffffff;
+		border-radius: 16px;
+		padding: 14px 16px;
+		box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+	}
+
+	.sk-row {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.sk-icon {
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
+		flex-shrink: 0;
+	}
+
+	.sk-text {
+		flex: 1;
+	}
+
+	.sk-switch {
+		width: 40px;
+		height: 22px;
+		border-radius: 9999px;
+		flex-shrink: 0;
+	}
+}
+
+.shimmer-bar {
+	background: #eef2f7;
+	border-radius: 6px;
+	animation: menuPulse 1.4s ease-in-out infinite;
+}
+
+.sk-w-110 {
+	width: 110px;
+}
+.sk-w-150 {
+	width: 150px;
+}
+.sk-h-15 {
+	height: 15px;
+}
+.sk-h-11 {
+	height: 11px;
+}
+.sk-mt-6 {
+	margin-top: 6px;
+}
+
+@keyframes menuPulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.45;
+	}
 }
 </style>

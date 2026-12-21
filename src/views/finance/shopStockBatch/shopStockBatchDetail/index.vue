@@ -167,12 +167,11 @@
 
 <script setup lang="ts">
 import { showFailToast, showSuccessToast } from 'vant';
-import dayjs from 'dayjs';
 import { label, rulesRef } from '@/views/finance/shopStockBatch/config';
 import type { ShopStockBatchData } from '@/views/finance/shopStockBatch/config';
 import { getListName } from '@/views/common/config';
 import { addShopStockBatch, updateShopStockBatch, getShopStockBatchDetail } from '@/views/finance/shopStockBatch/api';
-import type { Info } from '@/views/common/pop/selectPop.vue';
+import type { Info } from '@/components/pop/selectPop.vue';
 import { getDictList } from '@/views/finance/dict/api';
 import { useNavBar } from '@/composables/useNavBar';
 import type { DictInfo } from '@/views/common/config';
@@ -208,22 +207,18 @@ const isValidInfo = ref<Info<DictInfo>>({
 
 // --- Methods ---
 const choose = (type: string) => {
-	switch (type) {
-		case 'isValid':
-			isValidInfo.value.selectValue = formInfo.value.isValid;
-			popInfo.value = isValidInfo.value;
-			break;
+	if (type === 'isValid') {
+		isValidInfo.value.selectValue = formInfo.value.isValid;
+		popInfo.value = isValidInfo.value;
 	}
 	popInfo.value.showFlag = true;
 };
 
 const selectInfo = (type: string, value: string, name: string) => {
 	popInfo.value.showFlag = false;
-	switch (type) {
-		case 'isValid':
-			formInfo.value.isValid = value;
-			isValidName.value = name;
-			break;
+	if (type === 'isValid') {
+		formInfo.value.isValid = value;
+		isValidName.value = name;
 	}
 };
 
@@ -269,10 +264,9 @@ const init = async () => {
 		const [detailRes, dictRes] = await Promise.all([
 			id
 				? getShopStockBatchDetail(id)
-				: Promise.resolve({ code: '200', data: { isValid: '1', purchaseDate: formatDate(dayjs()) } }),
+				: Promise.resolve({ code: '200', data: { isValid: '1', purchaseDate: formatDate() } }),
 			getDictList('is_valid'),
 		]);
-		console.log('1111111111111111111111111', detailRes.data);
 		if (detailRes.code == '200') {
 			formInfo.value = detailRes.data || {};
 			if (!formInfo.value.id && !formInfo.value.isValid) {
@@ -291,11 +285,14 @@ const init = async () => {
 };
 
 // --- Init ---
-init();
+onMounted(() => {
+	void init();
+});
 </script>
 
 <style lang="less" scoped>
 .shop-stock-batch-detail-container {
+	box-sizing: border-box;
 	min-height: 100%;
 	background-color: #f8fafc;
 	padding-bottom: 40px;

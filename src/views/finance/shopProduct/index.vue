@@ -116,14 +116,13 @@
 
 <script lang="ts" setup>
 import { showFailToast, showSuccessToast } from 'vant';
-import type { ShopStockInfo } from './config';
+import type { ShopStockInfo } from '@/views/finance/shopProduct/config';
 import type { ShopStockData } from '@/views/finance/shopStock/config';
 import { getShopStockPage } from '@/views/finance/shopStock/api';
-import { addShopCart } from '@/views/finance/shopCart/api';
+import { addShopCart } from '@/views/finance/shoppingCart/api';
 import commonUtils from '@/utils/common';
 import { useUserStore } from '@/store/modules/user/user';
 import { useNavBar } from '@/composables/useNavBar';
-import { usePagination } from '@/composables/usePagination';
 import type { PageInfo } from '@/views/common/config';
 
 const router = useRouter();
