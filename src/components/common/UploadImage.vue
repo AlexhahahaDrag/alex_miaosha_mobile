@@ -7,5 +7,7 @@
 </template>
 
 <script setup lang="ts">
-const fileList = ref<any[]>([]);
+import type { UploaderFileListItem } from 'vant';
+
+const fileList = ref<UploaderFileListItem[]>([]);
 </script>

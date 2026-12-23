@@ -455,24 +455,27 @@ const init = async () => {
 
 	try {
 		const [detailRes, dictRes, batchRes] = await Promise.all([
-			id ? getShopStockDetail(id) : Promise.resolve({ code: '200', data: {} }),
+			id ? getShopStockDetail(id) : Promise.resolve({ code: '200', data: {}, message: '' }),
 			getDictList('is_valid,shop_category,stock_place'),
 			getShopStockBatchList({ isValid: '1' }),
 		]);
+		const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
+		const { data: dictData } = dictRes;
+		const { data: batchData } = batchRes;
 
 		if (id) {
-			if (detailRes.code === '200') {
-				formInfo.value = detailRes.data || {};
+			if (detailCode === '200') {
+				formInfo.value = detailData || {};
 				formInfo.value.saleDate = formatDayjs(formInfo.value.saleDate);
 				// 如果是复制，则删除id
 				if (type === 'copy') {
 					formInfo.value.id = null;
 				}
 			} else {
-				showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+				showFailToast(detailMessage || '查询详情失败，请联系管理员!');
 			}
 		} else {
-			const batches = batchRes?.data || [];
+			const batches = batchData || [];
 			const lastBatch = shopStockStore.lastStockBatch;
 			const defaultBatch =
 				lastBatch && batches.some((b: ShopStockBatchData) => b.batchCode === lastBatch) ? lastBatch : batches[0]?.batchCode;
@@ -485,11 +488,11 @@ const init = async () => {
 			};
 		}
 
-		getDictInfoList(dictRes?.data || []);
+		getDictInfoList(dictData || []);
 
 		// 初始化批次列表数据
 		if (dictInfoMap.stockBatch) {
-			dictInfoMap.stockBatch.value.list = batchRes?.data || [];
+			dictInfoMap.stockBatch.value.list = batchData || [];
 			nameRefMap.stockBatch.value = getListName(
 				dictInfoMap.stockBatch.value.list || [],
 				formInfo.value.stockBatch || '',

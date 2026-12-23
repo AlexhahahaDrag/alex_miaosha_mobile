@@ -249,7 +249,20 @@ const saving = ref<boolean>(false);
 const aiText = ref<string>('');
 const aiParsing = ref<boolean>(false);
 const isListening = ref<boolean>(false);
-let speechRecognitionInstance: any = null;
+
+/** Web Speech API 最小形态（浏览器未统一标准化，避免 any） */
+interface SpeechRecognitionLike {
+	lang: string;
+	continuous: boolean;
+	interimResults: boolean;
+	onstart: (() => void) | null;
+	onresult: ((event: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+	onerror: (() => void) | null;
+	onend: (() => void) | null;
+	start: () => void;
+	stop: () => void;
+}
+let speechRecognitionInstance: SpeechRecognitionLike | null = null;
 const recommendInfo = ref<GiftRecordRecommendAmount>({});
 const recommendLoading = ref<boolean>(false);
 
@@ -282,10 +295,12 @@ const haptic = () => navigator.vibrate?.(50);
 const loadPickerOptions = async () => {
 	if (pickerLoaded.value) return;
 	const [personRes, eventRes] = await Promise.all([getGiftPersonList({}), getGiftEventList({})]);
-	if (personRes.code === '200') {
+	const { code: personCode, data: personData } = personRes;
+	const { code: eventCode, data: eventData } = eventRes;
+	if (personCode === '200') {
 		personOptions.value = [
 			NONE_OPTION,
-			...(personRes.data || [])
+			...(personData || [])
 				.filter((person) => person.id != null)
 				.map((person) => ({
 					text: person.personName || `#${person.id}`,
@@ -293,10 +308,10 @@ const loadPickerOptions = async () => {
 				})),
 		];
 	}
-	if (eventRes.code === '200') {
+	if (eventCode === '200') {
 		eventOptions.value = [
 			NONE_OPTION,
-			...(eventRes.data || [])
+			...(eventData || [])
 				.filter((event) => event.id != null)
 				.map((event) => ({
 					text: event.eventName || `#${event.id}`,
@@ -304,7 +319,7 @@ const loadPickerOptions = async () => {
 				})),
 		];
 	}
-	pickerLoaded.value = personRes.code === '200' && eventRes.code === '200';
+	pickerLoaded.value = personCode === '200' && eventCode === '200';
 };
 
 const loadRelatedOptions = async () => {
@@ -495,7 +510,7 @@ const toggleSpeechInput = () => {
 			showToast('请说出记账内容...');
 		};
 
-		speechRecognitionInstance.onresult = (event: any) => {
+		speechRecognitionInstance.onresult = (event) => {
 			const transcript = event.results?.[0]?.[0]?.transcript;
 			if (transcript) {
 				aiText.value = transcript;

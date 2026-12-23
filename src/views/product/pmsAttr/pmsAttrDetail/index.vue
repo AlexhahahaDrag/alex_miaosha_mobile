@@ -110,19 +110,18 @@ useNavBar({
 
 const formInfo = ref<PmsAttrForm>({});
 
-const onSubmit = () => {
+const onSubmit = async () => {
 	let method = 'post';
 	if (formInfo.value.id) {
 		method = 'put';
 	}
-	(method === 'put' ? updatePmsAttr : addPmsAttr)(formInfo.value).then((res) => {
-		if (res?.code == '200') {
-			showSuccessToast(res?.message || '保存成功');
-			router.push({ path: '/product/pmsAttr' });
-		} else {
-			showFailToast(res?.message || '保存失败，请联系管理员');
-		}
-	});
+	const { code, message } = await (method === 'put' ? updatePmsAttr : addPmsAttr)(formInfo.value);
+	if (code == '200') {
+		showSuccessToast(message || '保存成功');
+		router.push({ path: '/product/pmsAttr' });
+	} else {
+		showFailToast(message || '保存失败，请联系管理员');
+	}
 };
 
 async function init() {

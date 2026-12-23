@@ -189,19 +189,18 @@ const beforeClose = (_e: unknown): void => {
 	// console.log(e);
 };
 
-const delRoleInfo = (id: string | undefined) => {
+const delRoleInfo = async (id: string | undefined) => {
 	if (!id) {
 		showFailToast('删除失败，缺少角色 ID');
 		return;
 	}
-	deleteRoleInfo(`${id}`).then((res) => {
-		if (res?.code == '200') {
-			refresh();
-			showSuccessToast(res?.message || '删除成功');
-		} else {
-			showFailToast(res?.message || '删除失败，请联系管理员！');
-		}
-	});
+	const { code, message } = await deleteRoleInfo(`${id}`);
+	if (code == '200') {
+		refresh();
+		showSuccessToast(message || '删除成功');
+	} else {
+		showFailToast(message || '删除失败，请联系管理员！');
+	}
 };
 
 function init() {

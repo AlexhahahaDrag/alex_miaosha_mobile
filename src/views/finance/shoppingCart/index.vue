@@ -172,22 +172,21 @@ const changeCheck = (): void => {
 	getSumAmount();
 };
 
-const delShopCartInfo = (id: string | null): void => {
+const delShopCartInfo = async (id: string | null): Promise<void> => {
 	if (!id) {
 		return;
 	}
-	deleteShopCart(`${id}`)
-		.then((res) => {
-			if (res?.code === '200') {
-				showSuccessToast('删除成功！');
-				void init();
-			} else {
-				showFailToast(res?.message || '删除失败，请联系管理员！');
-			}
-		})
-		.catch((err) => {
-			showFailToast(err?.message || '删除失败，请联系管理员！');
-		});
+	try {
+		const { code, message } = await deleteShopCart(`${id}`);
+		if (code === '200') {
+			showSuccessToast('删除成功！');
+			await init();
+		} else {
+			showFailToast(message || '删除失败，请联系管理员！');
+		}
+	} catch (err) {
+		showFailToast((err as Error)?.message || '删除失败，请联系管理员！');
+	}
 };
 
 const init = async () => {

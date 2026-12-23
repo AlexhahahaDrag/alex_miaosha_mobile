@@ -216,16 +216,18 @@ const init = async () => {
 	const id = route.query.id as string;
 	try {
 		const [detailRes, dictRes] = await Promise.all([
-			id ? getShopStockDetail(id) : Promise.resolve({ code: '200', data: {} }),
+			id ? getShopStockDetail(id) : Promise.resolve({ code: '200', data: {}, message: '' }),
 			getDictList('is_valid,shop_category,stock_place'),
 		]);
+		const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
+		const { code: dictCode, data: dictData } = dictRes;
 
 		if (id) {
-			if (detailRes.code == '200') {
-				formInfo.value = detailRes.data || {};
+			if (detailCode == '200') {
+				formInfo.value = detailData || {};
 				initInfoDate(formInfo.value.saleDate);
 			} else {
-				showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+				showFailToast(detailMessage || '查询详情失败，请联系管理员!');
 			}
 		} else {
 			formInfo.value = {
@@ -234,8 +236,8 @@ const init = async () => {
 			};
 			initInfoDate(formInfo.value.saleDate);
 		}
-		if (dictRes.code === '200') {
-			getDictInfoList(dictRes.data);
+		if (dictCode === '200') {
+			getDictInfoList(dictData);
 		}
 	} catch (error) {
 		// eslint-disable-next-line no-console

@@ -264,20 +264,22 @@ const init = async () => {
 		const [detailRes, dictRes] = await Promise.all([
 			id
 				? getShopStockBatchDetail(id)
-				: Promise.resolve({ code: '200', data: { isValid: '1', purchaseDate: formatDate() } }),
+				: Promise.resolve({ code: '200', data: { isValid: '1', purchaseDate: formatDate() }, message: '' }),
 			getDictList('is_valid'),
 		]);
-		if (detailRes.code == '200') {
-			formInfo.value = detailRes.data || {};
+		const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
+		const { code: dictCode, data: dictData } = dictRes;
+		if (detailCode == '200') {
+			formInfo.value = detailData || {};
 			if (!formInfo.value.id && !formInfo.value.isValid) {
 				formInfo.value.isValid = '1';
 			}
 		} else {
-			showFailToast(detailRes.message || '查询详情失败');
+			showFailToast(detailMessage || '查询详情失败');
 		}
 
-		if (dictRes.code == '200') {
-			getDictInfoList(dictRes.data);
+		if (dictCode == '200') {
+			getDictInfoList(dictData);
 		}
 	} catch {
 		showFailToast('系统初始化失败，请重试');

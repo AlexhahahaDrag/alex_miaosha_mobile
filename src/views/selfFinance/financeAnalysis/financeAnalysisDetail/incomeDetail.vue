@@ -346,31 +346,34 @@ const fetchData = async (userId: string | null, dateStr: string) => {
 			getMonthExpense(userId, dateStr),
 			getIncomeAndExpense(userId, dateStr),
 		]);
+		const { code: dayCode, data: dayRows } = dayRes;
+		const { code: monthCode, data: monthRows } = monthRes;
+		const { code: listCode, data: listRows } = listRes;
 
 		// Day Expense
-		if (dayRes.code === '200' && dayRes.data) {
-			dayData.value = dayRes.data.map((item) => ({
+		if (dayCode === '200' && dayRows) {
+			dayData.value = dayRows.map((item) => ({
 				date: item.infoDate?.toString() || '',
 				value: resolveExpenseValue(item),
 			}));
 		}
 
 		// Month Expense
-		if (monthRes.code === '200' && monthRes.data) {
-			monthData.value = monthRes.data.map((item) => ({
+		if (monthCode === '200' && monthRows) {
+			monthData.value = monthRows.map((item) => ({
 				date: item.infoDate?.toString() || '',
 				value: resolveExpenseValue(item),
 			}));
 		}
 
 		// 持久化日/月消费走势图离线快照
-		if (dayRes.code === '200' && monthRes.code === '200') {
-			saveTrendSnapshot(dayRes.data || [], monthRes.data || []);
+		if (dayCode === '200' && monthCode === '200') {
+			saveTrendSnapshot(dayRows || [], monthRows || []);
 		}
 
 		// High Value List
-		if (listRes.code === '200' && listRes.data) {
-			highValueList.value = (listRes.data || [])
+		if (listCode === '200' && listRows) {
+			highValueList.value = (listRows || [])
 				.filter((item) => item.incomeAndExpenses === 'expense')
 				.sort((a, b) => (b.amount || 0) - (a.amount || 0))
 				.slice(0, 5)

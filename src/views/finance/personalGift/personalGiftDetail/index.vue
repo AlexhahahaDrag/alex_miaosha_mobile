@@ -251,22 +251,24 @@ const init = async () => {
 	try {
 		// 统一获取字典数据，无论是否有 id
 		const [detailRes, dictRes] = await Promise.all([
-			id ? getPersonalGiftDetail(id) : Promise.resolve({ code: '200', data: {} }),
+			id ? getPersonalGiftDetail(id) : Promise.resolve({ code: '200', data: {}, message: '' }),
 			getDictList('gift_action'),
 		]);
+		const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
+		const { data: dictData } = dictRes;
 		if (id) {
-			if (detailRes.code == '200') {
-				formInfo.value = detailRes?.data || {};
+			if (detailCode == '200') {
+				formInfo.value = detailData || {};
 				formInfo.value.eventTime = formatDayjs(formInfo.value.eventTime);
 			} else {
-				showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+				showFailToast(detailMessage || '查询详情失败，请联系管理员!');
 			}
 		} else {
 			formInfo.value = {
 				eventTime: nowDayjs(),
 			};
 		}
-		getDictInfoList(dictRes?.data || []);
+		getDictInfoList(dictData || []);
 		initInfoDate((formInfo.value?.eventTime as Dayjs) || nowDayjs());
 	} catch {
 		showFailToast('初始化失败，请联系管理员！');

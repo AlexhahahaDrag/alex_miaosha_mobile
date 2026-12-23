@@ -20,8 +20,14 @@ export function postData<T = unknown>(
 	});
 }
 
-export function putData<T = unknown>(url: string, params: unknown): Promise<T> {
-	return request.put<T, T, unknown>(formatUrl(url), params);
+export function putData<T = unknown>(
+	url: string,
+	params: unknown,
+	queryParams?: QueryParams,
+): Promise<T> {
+	return request.put<T, T, unknown>(formatUrl(url), params, {
+		params: queryParams,
+	});
 }
 
 export function getData<T = unknown>(url: string, params?: QueryParams): Promise<T> {

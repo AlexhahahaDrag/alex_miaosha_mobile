@@ -175,9 +175,9 @@ const query = async (param: ShopStockAttrsData, cur: PageInfo) => {
 };
 
 const getUserInfoList = async () => {
-	const res = await getUserManagerList({});
-	if (res?.code === '200' && Array.isArray(res.data)) {
-		res.data.forEach((user: UserManagerData) => {
+	const { code, data } = await getUserManagerList({});
+	if (code === '200' && Array.isArray(data)) {
+		data.forEach((user: UserManagerData) => {
 			if (user.id && user.nickName) {
 				userMap[user.id] = user.nickName;
 			}
@@ -204,16 +204,15 @@ const handleCardClick = (item: ShopStockAttrsData) => {
 	});
 };
 
-const delShopStockAttrs = (id: string) => {
+const delShopStockAttrs = async (id: string) => {
 	navigator.vibrate?.(50);
-	deleteShopStockAttrs(id).then((res) => {
-		if (res?.code === '200') {
-			refresh();
-			showSuccessToast('删除成功');
-		} else {
-			showFailToast(res?.message || '删除失败');
-		}
-	});
+	const { code, message } = await deleteShopStockAttrs(id);
+	if (code === '200') {
+		refresh();
+		showSuccessToast('删除成功');
+	} else {
+		showFailToast(message || '删除失败');
+	}
 };
 
 const init = () => {

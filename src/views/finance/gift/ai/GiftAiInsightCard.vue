@@ -135,8 +135,8 @@ const abort = () => {
 	loading.value = false;
 };
 
-const pickOk = <T,>(res: { code?: string; data?: T; message?: string }, fallback?: T): T | undefined => {
-	if (res.code === '200') return res.data ?? fallback;
+const pickOk = <T,>({ code, data }: { code?: string; data?: T; message?: string }, fallback?: T): T | undefined => {
+	if (code === '200') return data ?? fallback;
 	return fallback;
 };
 
@@ -144,7 +144,7 @@ const pickOk = <T,>(res: { code?: string; data?: T; message?: string }, fallback
 const loadContext = async (): Promise<boolean> => {
 	contextLoading.value = true;
 	try {
-		const [overviewRes, trendRes, relationRes, eventRes, personRes] = await Promise.all([
+		const [{ code, data, message }, trendRes, relationRes, eventRes, personRes] = await Promise.all([
 			getGiftAnalysisOverview(),
 			props.trend !== undefined ? Promise.resolve({ code: '200', data: props.trend }) : getGiftAnalysisTrend(),
 			props.relationDistribution !== undefined
@@ -158,13 +158,13 @@ const loadContext = async (): Promise<boolean> => {
 				: getGiftAnalysisPersonRanking(),
 		]);
 
-		if (overviewRes.code !== '200' || !overviewRes.data) {
-			showFailToast(overviewRes.message || '统计加载失败');
+		if (code !== '200' || !data) {
+			showFailToast(message || '统计加载失败');
 			overview.value = null;
 			return false;
 		}
 
-		overview.value = overviewRes.data;
+		overview.value = data;
 		insightTrend.value = pickOk(trendRes, props.trend);
 		insightRelation.value = pickOk(relationRes, props.relationDistribution);
 		insightEventRanking.value = pickOk(eventRes, props.eventRanking);

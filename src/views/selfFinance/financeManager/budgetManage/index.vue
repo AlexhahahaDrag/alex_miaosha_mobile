@@ -177,7 +177,6 @@
 				<!-- 行 2：AI 口语与测算 -->
 				<div class="setting-row">
 					<budget-ai-assistant-card
-						ref="aiAssistantRef"
 						:can-edit-budget="canEditBudget"
 						:current-month-str="currentMonthStr"
 						:model-value-amount="numericBudgetAmount"
@@ -297,8 +296,6 @@ const simulationLoading = ref<boolean>(false);
 const saving = ref<boolean>(false);
 const isAmountHighlighted = ref<boolean>(false);
 const isCategoriesHighlighted = ref<boolean>(false);
-
-const aiAssistantRef = shallowRef<InstanceType<typeof BudgetAiAssistantCard>>();
 
 // ponytail: lazy-load category options only when the user actually expands the scope panel
 const ensureCategoriesLoaded = async () => {

@@ -374,15 +374,17 @@ const init = async () => {
 
 	try {
 		const [detailRes, dictRes] = await Promise.all([
-			id ? getShopFinanceDetail(id) : Promise.resolve({ code: '200', data: {} }),
+			id ? getShopFinanceDetail(id) : Promise.resolve({ code: '200', data: {}, message: '' }),
 			getDictList('shop_pay_way,income_expense_type,is_valid'),
 		]);
+		const { code: detailCode, data: detailData, message: detailMessage } = detailRes;
+		const { data: dictData } = dictRes;
 		if (id) {
-			if (detailRes.code === '200') {
-				formInfo.value = detailRes.data || {};
+			if (detailCode === '200') {
+				formInfo.value = detailData || {};
 				formInfo.value.saleDate = formatDayjs(formInfo.value.saleDate);
 			} else {
-				showFailToast((detailRes as { message?: string })?.message || '查询详情失败，请联系管理员!');
+				showFailToast(detailMessage || '查询详情失败，请联系管理员!');
 			}
 		} else {
 			formInfo.value = {
@@ -394,7 +396,7 @@ const init = async () => {
 			};
 		}
 
-		getDictInfoList(dictRes?.data || []);
+		getDictInfoList(dictData || []);
 		initSaleDate((formInfo.value.saleDate as Dayjs) || nowDayjs());
 	} catch (error) {
 		// eslint-disable-next-line no-console

@@ -217,12 +217,12 @@ const submitOrderInfo = async () => {
 	navigator.vibrate?.(50);
 	submitLoading.value = true;
 	try {
-		const res = await submitOrder(saleOrderInfo.value);
-		if (res?.code == '200') {
+		const { code, message } = await submitOrder(saleOrderInfo.value);
+		if (code == '200') {
 			showSuccessToast('订单提交成功！');
 			router.push({ name: 'shopProduct' });
 		} else {
-			showFailToast(res?.message || '提交订单失败，请联系管理员！');
+			showFailToast(message || '提交订单失败，请联系管理员！');
 		}
 	} catch (error) {
 		showFailToast((error as Error)?.message || '系统异常，请联系管理员！');
@@ -281,9 +281,9 @@ const getShopCartListInfo = async (ids: string) => {
 
 const init = async () => {
 	const params = route.query;
-	const dictRes = await getDictList('shop_pay_way');
-	if (dictRes?.code === '200') {
-		getDictInfoList(dictRes.data || []);
+	const { code: dictCode, data: dictData } = await getDictList('shop_pay_way');
+	if (dictCode === '200') {
+		getDictInfoList(dictData || []);
 	}
 
 	if (params.type === 'shopCart') {

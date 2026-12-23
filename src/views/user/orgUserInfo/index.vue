@@ -131,38 +131,36 @@ const { pagination, resetPagination, setTotal, nextPage } = usePagination();
 
 async function query(param: SearchInfo, cur: PageInfo) {
 	loading.value = true;
-	getOrgUserInfoPage(param, cur?.current ? cur.current : 1, cur?.pageSize || 10)
-		.then((res) => {
-			if (res?.code == '200') {
-				dataSource.value = [...dataSource.value, ...res.data.records];
-				setTotal(res.data.total);
-				nextPage();
-				if ((pagination.total || 0) <= dataSource.value.length) {
-					finished.value = true;
-				}
-			} else {
-				showFailToast(res?.message || '查询列表失败，请联系管理员！');
+	try {
+		const { code, data, message } = await getOrgUserInfoPage(param, cur?.current ? cur.current : 1, cur?.pageSize || 10);
+		if (code == '200') {
+			dataSource.value = [...dataSource.value, ...data.records];
+			setTotal(data.total);
+			nextPage();
+			if ((pagination.total || 0) <= dataSource.value.length) {
+				finished.value = true;
 			}
-		})
-		.finally(() => {
-			isRefresh.value = false;
-			loading.value = false;
-		});
+		} else {
+			showFailToast(message || '查询列表失败，请联系管理员！');
+		}
+	} finally {
+		isRefresh.value = false;
+		loading.value = false;
+	}
 }
 
 const userMap = {};
-function getUserInfoList() {
-	getUserManagerList({}).then((res) => {
-		if (res?.code == '200') {
-			if (res?.data) {
-				res.data.forEach((user: { id: string | number; nickName: string }) => {
-					userMap[user.id] = user.nickName;
-				});
-			}
-		} else {
-			showFailToast(res?.message || '查询列表失败，请联系管理员！');
+async function getUserInfoList() {
+	const { code, data, message } = await getUserManagerList({});
+	if (code == '200') {
+		if (data) {
+			data.forEach((user: { id: string | number; nickName: string }) => {
+				userMap[user.id] = user.nickName;
+			});
 		}
-	});
+	} else {
+		showFailToast(message || '查询列表失败，请联系管理员！');
+	}
 }
 
 const refresh = () => {
@@ -179,15 +177,14 @@ const beforeClose = (_e: unknown): void => {
 	// console.log(e);
 };
 
-const delOrgUserInfo = (id: string) => {
-	deleteOrgUserInfo(`${id}`).then((res) => {
-		if (res?.code == '200') {
-			refresh();
-			showSuccessToast(res?.message || '删除成功！');
-		} else {
-			showFailToast(res?.message || '鍒犻櫎澶辫触锛岃鑱旂郴绠＄悊鍛橈紒');
-		}
-	});
+const delOrgUserInfo = async (id: string) => {
+	const { code, message } = await deleteOrgUserInfo(`${id}`);
+	if (code == '200') {
+		refresh();
+		showSuccessToast(message || '删除成功！');
+	} else {
+		showFailToast(message || '鍒犻櫎澶辫触锛岃鑱旂郴绠＄悊鍛橈紒');
+	}
 };
 
 function init() {

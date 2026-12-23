@@ -280,16 +280,16 @@ const init = async (): Promise<void> => {
 
 	try {
 		// 1. 公共数据（字典）：统一提前加载并初始化
-		const dictRes: any = await getDictList('is_valid');
-		getDictInfoList(dictRes?.data || []);
+		const { data: dictData } = await getDictList('is_valid');
+		getDictInfoList(dictData || []);
 
 		// 2. 仅编辑模式按需拉取详情并回填
 		if (id) {
-			const res = await getShopStockAttrsDetail(id);
-			if (res.code == '200') {
-				formInfo.value = res.data;
+			const { code, data, message } = await getShopStockAttrsDetail(id);
+			if (code == '200') {
+				formInfo.value = data;
 			} else {
-				showFailToast(res?.message || '查询详情失败');
+				showFailToast(message || '查询详情失败');
 			}
 		} else {
 			formInfo.value = {

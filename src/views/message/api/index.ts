@@ -7,8 +7,6 @@ import {
 	type UserNoticeConfigData,
 } from '@/views/message/config';
 
-export { normalizeMessageIds };
-
 const base = '/sys-message-info';
 const baseUrl = () => `${baseService.finance}${base}`;
 
@@ -46,9 +44,9 @@ export const deleteSysMessages = (ids: string): Promise<ResponseBody<boolean>> =
 const noticeConfigBaseUrl = () => `${baseService.finance}/user-notice-config`;
 
 export const getMyNoticeConfigs = (): Promise<ResponseBody<UserNoticeConfigData[]>> =>
-	wrapNormalize(getData<UserNoticeConfigData[]>(`${noticeConfigBaseUrl()}/my-configs`));
+	wrapNormalize(getData(`${noticeConfigBaseUrl()}/my-configs`));
 
 export const saveMyNoticeConfig = (
 	data: Partial<UserNoticeConfigData>,
 ): Promise<ResponseBody<boolean>> =>
-	putData<boolean>(`${noticeConfigBaseUrl()}/save-my-config`, normalizeMessageIds(data));
+	putData(`${noticeConfigBaseUrl()}/save-my-config`, normalizeMessageIds(data));

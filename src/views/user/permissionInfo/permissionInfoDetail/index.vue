@@ -130,29 +130,36 @@ const cancelInfo = () => {
 	popInfo.value.showFlag = false;
 };
 
-function getDictInfoList(res: { code?: string; data?: Array<{ belongTo: string }>; message?: string }) {
-	if (res?.code == '200') {
-		const dictList = (res.data || []).filter((item: { belongTo: string }) => item.belongTo == 'is_valid');
+function getDictInfoList({
+	code,
+	data,
+	message,
+}: {
+	code?: string;
+	data?: Array<{ belongTo: string }>;
+	message?: string;
+}) {
+	if (code == '200') {
+		const dictList = (data || []).filter((item: { belongTo: string }) => item.belongTo == 'is_valid');
 		statusInfo.value.list = dictList;
 		statusName.value = getListName(statusInfo.value.list || [], formInfo.value.status, 'typeCode', 'typeName');
 	} else {
-		showFailToast(res?.message || '查询失败，请联系管理员');
+		showFailToast(message || '查询失败，请联系管理员');
 	}
 }
 
-const onSubmit = () => {
+const onSubmit = async () => {
 	let method = 'post';
 	if (formInfo.value.id) {
 		method = 'put';
 	}
-	(method === 'put' ? updatePermissionInfo : addPermissionInfo)(formInfo.value).then((res) => {
-		if (res?.code == '200') {
-			showSuccessToast(res?.message || '保存成功');
-			router.push({ path: '/user/permissionInfo' });
-		} else {
-			showFailToast(res?.message || '保存失败，请联系管理员');
-		}
-	});
+	const { code, message } = await (method === 'put' ? updatePermissionInfo : addPermissionInfo)(formInfo.value);
+	if (code == '200') {
+		showSuccessToast(message || '保存成功');
+		router.push({ path: '/user/permissionInfo' });
+	} else {
+		showFailToast(message || '保存失败，请联系管理员');
+	}
 };
 
 async function init() {
