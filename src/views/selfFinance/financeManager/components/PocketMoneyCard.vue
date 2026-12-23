@@ -198,6 +198,7 @@
 
 <script setup lang="ts">
 import type { FinanceBudgetStatusVo } from '@/views/selfFinance/financeManager/config';
+import { formatAmount } from '@/utils/amountInfo';
 
 interface Props {
 	budgetStatus: FinanceBudgetStatusVo | null;
@@ -237,13 +238,6 @@ const drillDownBudgetMonth = () => {
 
 const handleOpenManage = () => {
 	emit('open-manage');
-};
-
-const formatAmount = (value: number | string | undefined | null): string => {
-	const num = Number(value || 0);
-	const parts = Math.abs(num).toFixed(2).split('.');
-	parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-	return parts.join('.');
 };
 
 const getBudgetProgressColor = (percent: number): string => {

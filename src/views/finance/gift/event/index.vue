@@ -171,7 +171,8 @@ import { formatTime, formatDayjs } from '@/utils/dayjs';
 import { getRoutePathByName } from '@/utils/router';
 import { getGiftEventBusinessPage, getGiftEventSummary } from '@/views/finance/gift/event/api';
 import type { GiftEventBusinessInfo, GiftEventQuery, GiftEventSummary } from '@/views/finance/gift/config';
-import { GIFT_EVENT_DETAIL_NAME, GIFT_TAB_BAR, eventStatusText, formatMoney } from '@/views/finance/gift/config';
+import { GIFT_EVENT_DETAIL_NAME, GIFT_TAB_BAR, eventStatusText } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 interface TypeSheetAction {
 	name: string;

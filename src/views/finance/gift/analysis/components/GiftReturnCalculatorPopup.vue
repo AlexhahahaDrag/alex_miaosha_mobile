@@ -203,9 +203,9 @@ const cityTiers = [
 	{ label: '三四线及以下', value: 'TIER_3' },
 ];
 
-const currentEventType = ref('WEDDING');
-const currentCityTier = ref('TIER_1');
-const loading = ref(false);
+const currentEventType = ref<string>('WEDDING');
+const currentCityTier = ref<string>('TIER_1');
+const loading = ref<boolean>(false);
 const result = ref<GiftReturnRecommendationVo | null>(null);
 const selectedTier = ref<'min' | 'rec' | 'max'>('rec');
 
@@ -295,7 +295,7 @@ const handleClose = () => {
 // 监听弹窗打开时触觉轻触
 watch(
 	() => props.modelValue,
-	(val) => {
+	(val: boolean) => {
 		if (val) {
 			triggerHaptic('medium');
 			result.value = null;

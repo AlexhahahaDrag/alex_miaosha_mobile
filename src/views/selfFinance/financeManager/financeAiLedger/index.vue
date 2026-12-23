@@ -349,12 +349,12 @@ useTabBar({
 });
 
 const scene = ref<UniversalFinanceAiParseReq['scene']>('AUTO_DETECT');
-const inputText = ref('');
-const parsing = ref(false);
+const inputText = ref<string>('');
+const parsing = ref<boolean>(false);
 const stageStatus = ref<UniversalFinanceAiStageVo | null>(null);
 const parsedResult = ref<UniversalFinanceAiParseVo | null>(null);
-const isThoughtExpanded = ref(true);
-const streamingThought = ref('');
+const isThoughtExpanded = ref<boolean>(true);
+const streamingThought = ref<string>('');
 
 const displayThoughtText = computed(() => {
 	if (streamingThought.value) {

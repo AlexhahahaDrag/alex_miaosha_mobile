@@ -187,6 +187,7 @@ import {
 	loadTrendSnapshot,
 	saveTrendSnapshot,
 } from '@/views/selfFinance/financeAnalysis/composables/useAnalysisOfflineCache';
+import { formatAmount } from '@/utils/amountInfo';
 
 interface Props {
 	activeTab: number | string;
@@ -221,14 +222,6 @@ const colorPalette = [
 	{ color: '#8b5cf6', bgColor: 'rgba(139, 92, 246, 0.1)' },
 	{ color: '#06b6d4', bgColor: 'rgba(6, 182, 212, 0.1)' },
 ];
-
-const formatAmount = (val?: number) => {
-	if (val === undefined || val === null) return '0.00';
-	return Number(val).toLocaleString(undefined, {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	});
-};
 
 const switchTrendMode = (mode: 'day' | 'month') => {
 	triggerHaptic('selection');

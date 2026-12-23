@@ -1,4 +1,9 @@
 import type { Dayjs } from '@/utils/dayjs';
+import { formatMoney } from '@/utils/amountInfo';
+
+/** 记账分组金额（半角 ¥ + 千分位 + 绝对值） */
+export const formatCurrency = (value: number): string =>
+	formatMoney(Math.abs(value || 0), '¥0.00', '¥', true);
 
 export interface FromSourceTransferItem {
 	value: string;

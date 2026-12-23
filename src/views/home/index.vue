@@ -338,7 +338,7 @@ import FinanceAiSheet from '@/views/selfFinance/financeManager/components/Financ
 
 const router = useRouter();
 const dashboardStore = useDashboardStore();
-const searchKeyword = ref('');
+const searchKeyword = ref<string>('');
 
 interface MenuItem {
 	name?: string;
@@ -587,16 +587,25 @@ const timeGreeting = computed(() => {
 	return '晚上好';
 });
 
-const giftOverview = ref({
+/** 首页礼金概览（对应 GiftAnalysisOverview 中本页面使用的必填字段） */
+interface GiftOverviewStats {
+	recordCount: number;
+	receiveAmount: number;
+	giveAmount: number;
+	returnAmount: number;
+	netAmount: number;
+}
+
+const giftOverview = ref<GiftOverviewStats>({
 	recordCount: 0,
 	receiveAmount: 0,
 	giveAmount: 0,
 	returnAmount: 0,
 	netAmount: 0,
 });
-const unreadSummaryCount = ref(0);
-const showAiSheet = ref(false);
-const kpiLoading = ref(false);
+const unreadSummaryCount = ref<number>(0);
+const showAiSheet = ref<boolean>(false);
+const kpiLoading = ref<boolean>(false);
 
 const fetchGiftStats = async () => {
 	try {
@@ -651,8 +660,8 @@ const refreshMessageUnreadBadge = async () => {
 	}
 };
 
-const onlineServiceCount = ref(6);
-const totalServiceCount = ref(6);
+const onlineServiceCount = ref<number>(6);
+const totalServiceCount = ref<number>(6);
 const serviceHealthSub = computed(() => {
 	const offlineCount = Math.max(totalServiceCount.value - onlineServiceCount.value, 0);
 	return offlineCount === 0 ? '全部运行正常' : `${offlineCount} 个服务离线`;

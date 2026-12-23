@@ -51,8 +51,8 @@ const onCancel = () => {
  * 监听 info 的变化，同步状态
  */
 watch(
-	() => props.info.showFlag,
-	(newVal) => {
+	() => Boolean(props.info.showFlag),
+	(newVal: boolean) => {
 		showFlag.value = !!newVal;
 		if (newVal && props.info.selectValue) {
 			const date = formatDayjs(props.info.selectValue);

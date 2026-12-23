@@ -7,5 +7,5 @@
 </template>
 
 <script setup lang="ts">
-const fileList = ref([]);
+const fileList = ref<any[]>([]);
 </script>

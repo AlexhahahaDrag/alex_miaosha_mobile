@@ -106,11 +106,11 @@ const props = defineProps({
 	},
 });
 
-const internalLoading = ref(props.modelValue);
+const internalLoading = ref<boolean>(props.modelValue);
 
 watch(
 	() => props.modelValue,
-	async (val) => {
+	async (val: boolean) => {
 		if (val) {
 			internalLoading.value = true;
 			return;

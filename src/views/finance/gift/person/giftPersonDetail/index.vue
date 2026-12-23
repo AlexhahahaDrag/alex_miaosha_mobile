@@ -60,7 +60,7 @@ const deleting = ref<boolean>(false);
 const formState = ref<GiftPersonFormState>({});
 const profile = ref<GiftPersonProfile>({});
 /** 本地头像预览（上传成功或详情回填） */
-const avatarPreviewUrl = ref('');
+const avatarPreviewUrl = ref<string>('');
 
 const listPath = computed(() => getRoutePathByName(router, 'giftPerson', '/finance/gift/person'));
 

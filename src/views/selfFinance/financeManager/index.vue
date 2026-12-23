@@ -224,7 +224,11 @@
 import { showConfirmDialog, showFailToast, showSuccessToast } from 'vant';
 import FinanceCard from '@/views/selfFinance/financeManager/components/FinanceCard.vue';
 import PocketMoneyCard from '@/views/selfFinance/financeManager/components/PocketMoneyCard.vue';
-import type { FinanceManagerData, FinanceBudgetStatusVo } from '@/views/selfFinance/financeManager/config';
+import {
+	formatCurrency,
+	type FinanceManagerData,
+	type FinanceBudgetStatusVo,
+} from '@/views/selfFinance/financeManager/config';
 import { useFinanceFilter } from '@/views/selfFinance/financeManager/composables/useFinanceFilter';
 import { useNavBar } from '@/composables/useNavBar';
 import { useTabBar } from '@/composables/useTabBar';
@@ -249,7 +253,7 @@ const dashboardStore = useDashboardStore();
 const { hasPermission } = usePermission();
 const { pagination, resetPagination, setTotal, nextPage } = usePagination();
 
-const loading = ref(true);
+const loading = ref<boolean>(true);
 const dataSource = ref<FinanceManagerData[]>([]);
 const finished = ref<boolean>(false);
 const isRefresh = ref<boolean>(false);
@@ -516,15 +520,6 @@ const groupedDataSource = computed<GroupedFinanceRecords[]>(() => {
 
 	return Array.from(groups.values());
 });
-
-const CURRENCY_FORMATTER = new Intl.NumberFormat('zh-CN', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-});
-
-const formatCurrency = (value: number) => {
-	return `¥${CURRENCY_FORMATTER.format(Math.abs(value || 0))}`;
-};
 
 const getWeekdayLabel = (date: string) => formatDayjs(date).format('ddd').replace('.', '');
 

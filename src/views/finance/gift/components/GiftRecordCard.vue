@@ -52,7 +52,8 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import type { GiftRecordInfo } from '@/views/finance/gift/config';
-import { directionClass, directionText, formatMoney } from '@/views/finance/gift/config';
+import { directionClass, directionText } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 defineProps({
 	item: {

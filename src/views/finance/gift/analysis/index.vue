@@ -259,13 +259,8 @@ import GiftAiInsightCard from '@/views/finance/gift/ai/GiftAiInsightCard.vue';
 import { triggerHaptic } from '@/utils/haptics';
 import { getGiftAnalysisOverview, getGiftBalanceMatrix, getGiftAnalysisTrend } from '@/views/finance/gift/analysis/api';
 import GiftReturnCalculatorPopup from '@/views/finance/gift/analysis/components/GiftReturnCalculatorPopup.vue';
-import {
-	GIFT_TAB_BAR,
-	directionText,
-	formatMoney,
-	type GiftPersonBalance,
-	type GiftAmountTrend,
-} from '@/views/finance/gift/config';
+import { GIFT_TAB_BAR, directionText, type GiftPersonBalance, type GiftAmountTrend } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 useNavBar({ title: '统计报表', visible: true });
 
@@ -353,9 +348,9 @@ const trendChartOption = computed(() => {
 
 // 矩阵数据
 const matrixList = ref<GiftPersonBalance[]>([]);
-const matrixLoading = ref(false);
-const searchKeyword = ref('');
-const showCalculator = ref(false);
+const matrixLoading = ref<boolean>(false);
+const searchKeyword = ref<string>('');
+const showCalculator = ref<boolean>(false);
 const selectedPerson = ref<GiftPersonBalance | null>(null);
 
 // 可视化走势与图谱选项卡
@@ -468,7 +463,7 @@ const circleOptions = [
 	{ label: '好友圈', value: 'FRIEND' },
 	{ label: '同学情', value: 'CLASSMATE' },
 ];
-const selectedCircle = ref('all');
+const selectedCircle = ref<string>('all');
 
 const handleSelectCircle = (val: string) => {
 	triggerHaptic('selection');

@@ -43,7 +43,7 @@ const props = defineProps<Props>();
 const pieShopData = ref<ItemInfo[]>([]);
 const piePayWayData = ref<ItemInfo[]>([]);
 
-const tooltip = ref({
+const tooltip = ref<{ trigger: string; formatter: string }>({
 	trigger: 'item',
 	formatter: '{b} : {c}元({d}%)',
 });

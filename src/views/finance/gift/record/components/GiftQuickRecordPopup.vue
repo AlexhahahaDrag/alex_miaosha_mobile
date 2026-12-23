@@ -208,7 +208,8 @@ import {
 import { getGiftPersonList } from '@/views/finance/gift/person/api';
 import { getGiftEventList } from '@/views/finance/gift/event/api';
 import type { GiftRecordInfo, GiftRecordRecommendAmount } from '@/views/finance/gift/config';
-import { formatMoney, quickAmounts } from '@/views/finance/gift/config';
+import { quickAmounts } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 interface PickerOption {
 	text: string;
@@ -245,7 +246,7 @@ const formInfo = ref<GiftRecordInfo>({ direction: 'GIVE' });
 const saving = ref<boolean>(false);
 
 // AI 相关
-const aiText = ref('');
+const aiText = ref<string>('');
 const aiParsing = ref<boolean>(false);
 const isListening = ref<boolean>(false);
 let speechRecognitionInstance: any = null;
@@ -553,7 +554,7 @@ const resetAndInit = () => {
 
 watch(
 	() => props.show,
-	(val) => {
+	(val: boolean) => {
 		if (val) {
 			resetAndInit();
 		}

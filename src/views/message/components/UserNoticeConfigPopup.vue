@@ -212,7 +212,7 @@ const visible = computed({
 	set: (val: boolean) => emit('update:modelValue', val),
 });
 
-const loading = ref(false);
+const loading = ref<boolean>(false);
 const configList = ref<UserNoticeConfigData[]>([]);
 const savingKey = ref<string>('');
 
@@ -307,7 +307,7 @@ const handleClosed = () => {
 
 watch(
 	() => props.modelValue,
-	(val) => {
+	(val: boolean) => {
 		if (val) {
 			fetchNoticeConfigs();
 		}

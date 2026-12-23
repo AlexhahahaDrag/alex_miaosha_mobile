@@ -79,7 +79,7 @@
 							<div class="text-right">
 								<div class="amount-container">
 									<div class="amount-text">
-										{{ formatAmount(item.amount) }}
+										{{ formatMoney(item.amount, '--', '¥') }}
 									</div>
 								</div>
 								<div :class="getDateClass(item.eventTime)">
@@ -113,6 +113,7 @@ import type { PageInfo } from '@/views/common/config';
 import { useNavBar } from '@/composables/useNavBar';
 import { getRoutePathByName } from '@/utils/router';
 import { formatTime } from '@/views/common/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 const router = useRouter();
 const route = useRoute();
@@ -139,14 +140,6 @@ const searchInfo = ref<PersonalGiftData>({});
 const finished = ref<boolean>(false);
 const isRefresh = ref<boolean>(false);
 const { pagination, resetPagination, setTotal, nextPage } = usePagination();
-
-// 格式化金额
-const formatAmount = (amount: number | string | undefined): string => {
-	if (amount === undefined || amount === null) return '--';
-	const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
-	if (isNaN(numAmount)) return '--';
-	return `¥${numAmount.toFixed(2)}`;
-};
 
 // 根据日期判断样式类（可以根据业务需求调整判断逻辑）
 const getDateClass = (date: string | Dayjs | undefined): string => {

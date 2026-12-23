@@ -1,4 +1,5 @@
 import { formatDayjs, type Dayjs } from '@/utils/dayjs';
+import { formatMoney } from '@/utils/amountInfo';
 
 export interface FieldRule {
 	required?: boolean;
@@ -51,7 +52,7 @@ export const formatTime = (timeStr: string | Dayjs | undefined): string => {
 export const formatAmount = (amount: number, type: string): string => {
 	if (!amount) return '￥0.00';
 
-	const formattedAmount = Math.abs(amount).toFixed(2);
+	const formattedAmount = formatMoney(Math.abs(amount), '￥0.00');
 
 	if (type === 'CONSUME' || type === 'DEBIT' || type === '消费') {
 		return `-￥${formattedAmount}`;

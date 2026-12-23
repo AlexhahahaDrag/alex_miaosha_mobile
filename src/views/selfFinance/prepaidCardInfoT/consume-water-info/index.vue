@@ -108,7 +108,7 @@
 										class="amount"
 										:class="getTransactionTypeClass(transaction.amount)"
 									>
-										{{ formatAmount(transaction.amount) }}
+										{{ formatSignedAmount(transaction.amount) }}
 									</div>
 									<div class="time">
 										{{ formatTime(transaction.consumeTime) }}
@@ -187,7 +187,7 @@
 
 <script setup lang="ts">
 import { showFailToast } from 'vant';
-import { typeIconMap } from '@/views/selfFinance/prepaidCardInfoT/config/index';
+import { formatSignedAmount, typeIconMap } from '@/views/selfFinance/prepaidCardInfoT/config/index';
 import {
 	getPrepaidCardInfoList,
 	getConsumeCardRecordPage,
@@ -223,7 +223,7 @@ const filterParams = reactive<TransactionQueryParams>({
 });
 
 // 当前激活的筛选按钮
-const activeFilter = ref('all');
+const activeFilter = ref<string>('all');
 
 // 按日期分组的交易记录
 const groupedTransactions = computed(() =>
@@ -236,10 +236,6 @@ function formatDateGroup(dateStr: string): string {
 }
 
 // 格式化金额显示
-function formatAmount(amount: number): string {
-	const prefix = amount >= 0 ? '+' : '-';
-	return `${prefix}${Math.abs(amount).toFixed(2)}`;
-}
 
 // 获取交易类型样式类
 function getTransactionTypeClass(amount: number): string {

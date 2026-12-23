@@ -50,8 +50,8 @@ const cancel = () => {
 };
 
 watch(
-	() => props.visible,
-	(newVal) => {
+	() => Boolean(props.visible),
+	(newVal: boolean) => {
 		if (newVal) {
 			show.value = newVal;
 		}

@@ -52,7 +52,7 @@ import GiftRecordCard from '@/views/finance/gift/components/GiftRecordCard.vue';
 import GiftAiInsightCard from '@/views/finance/gift/ai/GiftAiInsightCard.vue';
 import { getGiftRecordPage } from '@/views/finance/gift/record/api';
 import type { GiftRecordInfo } from '@/views/finance/gift/config';
-import { formatMoney } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 useNavBar({ title: '数据概览', visible: true });
 

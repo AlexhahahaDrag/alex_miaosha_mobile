@@ -98,7 +98,7 @@ const emit = defineEmits<{
 const showCustomCatDialog = ref<boolean>(false);
 const customCatInput = ref<string>('');
 const localCustomCategories = ref<string[]>([]);
-const freqMap = ref(loadCategoryFrequency());
+const freqMap = ref<Record<string, number>>(loadCategoryFrequency());
 
 const activeCategoryList = computed<CategoryItem[]>(() => {
 	const baseList = props.direction === 'income' ? incomePresets : expensePresets;

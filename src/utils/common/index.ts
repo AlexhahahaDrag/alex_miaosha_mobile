@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { DatePickerColumnType } from 'vant/lib/date-picker/DatePicker';
+import { formatAmount as formatNumericAmount } from '@/utils/amountInfo';
 
 // 加
 const plus = (x: number | string, y: number | string) => {
@@ -54,14 +55,10 @@ const divide = (x: number | string, y: number | string) => {
 };
 
 const formatAmount = (amount: number | Decimal, digit: number, unit: string) => {
-	if (amount == null) {
-		return '--';
-	}
-	return (
-		String(amount.toFixed(digit))
-			.replace(/(?<!\.\d*)\B(?=(\d{3})+(?!\d)) /g, ',')
-			.replace(/^(-)*(\d+)\.(\d\d).*$/, '$1$2.$3') + unit
-	);
+	if (amount == null) return '--';
+	const num = typeof amount === 'number' ? amount : amount.toNumber();
+	if (isNaN(num)) return '--';
+	return formatNumericAmount(num, digit, '') + unit;
 };
 
 /**

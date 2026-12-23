@@ -69,7 +69,7 @@ describe('移动端业务 Composables 现代化与生命周期闭环测试 (vuej
 		it('useGiftEventTypeOptions isPresetEventType 支持 Ref 与 Getter', () => {
 			const { isPresetEventType, eventLabel } = useGiftEventTypeOptions();
 
-			const eventRef = ref('WEDDING');
+			const eventRef = ref<string>('WEDDING');
 			expect(isPresetEventType(eventRef)).toBe(true);
 			expect(eventLabel(eventRef)).toBe('婚礼');
 
@@ -81,7 +81,7 @@ describe('移动端业务 Composables 现代化与生命周期闭环测试 (vuej
 		it('useGiftRelationOptions isPresetRelationType 支持 Ref 与 Getter', () => {
 			const { isPresetRelationType, relationLabel } = useGiftRelationOptions();
 
-			const relRef = ref('RELATIVE');
+			const relRef = ref<string>('RELATIVE');
 			expect(isPresetRelationType(relRef)).toBe(true);
 			expect(relationLabel(relRef)).toBe('亲属');
 

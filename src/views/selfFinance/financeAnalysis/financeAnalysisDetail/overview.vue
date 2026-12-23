@@ -335,6 +335,7 @@ import type { FinanceDetail } from '@/views/selfFinance/financeAnalysis/financeA
 import { getBalance } from '@/views/selfFinance/financeAnalysis/api';
 import { triggerHaptic } from '@/utils/haptics';
 import { saveBalanceSnapshot } from '@/views/selfFinance/financeAnalysis/composables/useAnalysisOfflineCache';
+import { formatAmount } from '@/utils/amountInfo';
 
 interface Props {
 	activeTab: number | string;
@@ -397,11 +398,6 @@ const formatTrend = (trend: string | undefined, defaultPrefix: string) => {
 const getTrendIcon = (trend?: string) => {
 	if (!trend || trend === '0.0%' || trend.includes('无')) return 'minus';
 	return trend.startsWith('+') ? 'ascending' : 'descending';
-};
-
-const formatAmount = (amount?: number) => {
-	if (amount === undefined || amount === null) return '0.00';
-	return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 // Data Processing

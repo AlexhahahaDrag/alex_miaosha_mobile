@@ -1,3 +1,4 @@
+import { formatAmount } from '@/utils/amountInfo';
 import ahySvg from '@/assets/images/shop/ahy.svg';
 import bytSvg from '@/assets/images/shop/byt.svg';
 import mcSvg from '@/assets/images/shop/mc.svg';
@@ -55,6 +56,10 @@ export interface PrepaidCardInfoTData {
 }
 
 // 金额格式拆分（整数与小数）
+/** 消费流水带符号金额（+/- 两位小数，千分位，无币种符号） */
+export const formatSignedAmount = (amount: number): string =>
+	`${amount >= 0 ? '+' : '-'}${formatAmount(Math.abs(amount))}`;
+
 export const getBalanceParts = (value: string | number) => {
 	const numeric = typeof value === 'number' ? value : Number(String(value).replace(/[^\d.-]/g, ''));
 	if (Number.isNaN(numeric)) {

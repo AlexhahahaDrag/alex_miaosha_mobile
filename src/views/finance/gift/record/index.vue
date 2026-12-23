@@ -92,7 +92,8 @@ import {
 	markGiftReturned,
 } from '@/views/finance/gift/record/api';
 import type { GiftDirection, GiftRecordInfo, GiftRecordQuery } from '@/views/finance/gift/config';
-import { GIFT_TAB_BAR, directionOptions, formatMoney } from '@/views/finance/gift/config';
+import { GIFT_TAB_BAR, directionOptions } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 import type { PageInfo } from '@/views/common/config';
 
 useNavBar({

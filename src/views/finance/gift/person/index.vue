@@ -120,13 +120,8 @@ import { formatTime, dataTimeFormat } from '@/utils/dayjs';
 import { getRoutePathByName } from '@/utils/router';
 import { getGiftPersonBusinessPage, getGiftPersonSummary } from '@/views/finance/gift/person/api';
 import type { GiftPersonBusinessInfo, GiftPersonQuery, GiftPersonSummary } from '@/views/finance/gift/config';
-import {
-	GIFT_PERSON_DETAIL_NAME,
-	GIFT_TAB_BAR,
-	directionText,
-	formatMoney,
-	personAvatarSrc,
-} from '@/views/finance/gift/config';
+import { GIFT_PERSON_DETAIL_NAME, GIFT_TAB_BAR, directionText, personAvatarSrc } from '@/views/finance/gift/config';
+import { formatMoney } from '@/utils/amountInfo';
 
 const router = useRouter();
 const { hasPermission } = usePermission();

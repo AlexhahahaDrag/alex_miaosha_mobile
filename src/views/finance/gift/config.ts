@@ -1,4 +1,5 @@
 import type { FileInfoData } from '@/views/common/api/file';
+import { formatMoney } from '@/utils/amountInfo';
 
 export type GiftDirection = 'GIVE' | 'RECEIVE' | 'RETURN';
 export type GiftId = string;
@@ -317,11 +318,6 @@ export const directionText = (direction?: string) =>
 
 export const directionLabel = (direction?: string) =>
 	giftDirectionOptions.find((item) => item.value === direction)?.label || '-';
-
-export const formatMoney = (value?: number | string) => {
-	const amount = Number(value || 0);
-	return `￥${amount.toFixed(2)}`;
-};
 
 export function formatSignedMoney(direction?: string, amount?: number | string): string {
 	const money = formatMoney(amount);

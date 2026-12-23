@@ -70,8 +70,8 @@ const emit = defineEmits<{
 }>();
 
 const bubbleRef = ref<HTMLElement | null>(null);
-const isDragging = ref(false);
-const hasMoved = ref(false);
+const isDragging = ref<boolean>(false);
+const hasMoved = ref<boolean>(false);
 
 // 默认定位在右下角（避开底部 TabBar 与安全区）
 const topPos = ref<number>(540);

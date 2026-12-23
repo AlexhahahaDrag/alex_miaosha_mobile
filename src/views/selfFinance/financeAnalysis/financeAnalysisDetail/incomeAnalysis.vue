@@ -370,6 +370,7 @@ import {
 	savePieSnapshot,
 } from '@/views/selfFinance/financeAnalysis/composables/useAnalysisOfflineCache';
 import MobileAnalysisBudgetCard from '@/views/selfFinance/financeAnalysis/components/MobileAnalysisBudgetCard.vue';
+import { formatAmount } from '@/utils/amountInfo';
 
 interface Props {
 	activeTab: number | string;
@@ -433,14 +434,6 @@ interface ProcessedStructureItem {
 	color: string;
 	bgColor: string;
 }
-
-const formatAmount = (amount?: number) => {
-	if (amount === undefined || amount === null) return '0.00';
-	return Number(amount).toLocaleString(undefined, {
-		minimumFractionDigits: 2,
-		maximumFractionDigits: 2,
-	});
-};
 
 // 将数据转换为饼图格式
 const transformToPieData = (data: FinanceDetail[], type: 'income' | 'expense'): PieChartData[] => {

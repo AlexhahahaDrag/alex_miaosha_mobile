@@ -25,7 +25,7 @@
 						class="balance-after-amount"
 						:class="{ insufficient: balanceAfter < 0 }"
 					>
-						¥ {{ formatBalance(balanceAfter) }}
+						¥ {{ formatAmount(balanceAfter) }}
 					</div>
 				</div>
 			</div>
@@ -95,6 +95,7 @@ import { formatDayjs, nowDayjs, type Dayjs } from '@/utils/dayjs';
 import type { DatePickerInfo } from '@/utils/common';
 import { useNavBar } from '@/composables/useNavBar';
 import { useUserStore } from '@/store/modules/user/user';
+import { formatAmount } from '@/utils/amountInfo';
 
 const route = useRoute();
 const router = useRouter();
@@ -201,9 +202,6 @@ const validateAmount = (value: string) => {
 };
 
 // 格式化余额显示
-const formatBalance = (value: number) => {
-	return value.toFixed(2);
-};
 
 // 选择日期
 const selectDateInfo = (date: Dayjs, _dateName: string) => {
