@@ -161,6 +161,7 @@ const createErrorHandler = (instance: typeof request) => {
 				} else {
 					response = decrypt(data as string);
 				}
+				console.log(`[API Error Decrypted] ${error.config?.url ?? ''}`, response);
 			}
 		}
 
@@ -214,6 +215,7 @@ const createResponseHandler = (instance: typeof request) => {
 		} else {
 			resData = decrypt(data as string);
 		}
+		console.log(`[API Decrypted] ${response.config?.url ?? ''}`, resData);
 
 		if (String(resData?.code) === '401') {
 			return tryRefreshAndRetry(instance, response.config as RetryableConfig, resData);
