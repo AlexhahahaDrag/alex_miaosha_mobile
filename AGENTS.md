@@ -17,6 +17,13 @@
 
 ---
 
+## Learned User Preferences
+
+- 用户说「git提交代码」时，默认执行 **commit + push 到 GitHub (`origin`)**（推送到当前分支的 remote tracking branch，不推 `gitee`）；仅当用户明确说「只 commit / 不要 push」时才跳过 push。
+- 用户说「git提交代码并发布版本」时，默认执行 **commit + push 当前分支到 GitHub (`origin`) → 切换到 `master` 合并当前分支（先同步 `origin/master` 与 `gitee/master` 避免冲突/分叉）→ 同时推送 `origin/master`（GitHub）与 `gitee/master`（Gitee）→ 切回原分支**。三端 Gitee remote 均为 `gitee`（移动端 `https://gitee.com/AlexhahahaDrug/alex_miaosha_mobile.git`）。
+
+---
+
 ## Knowledge Base (my_alex_brain)
 - 本项目在专属全栈知识库 `F:\workplace\project\myself\my_alex_brain` 中维护了完整的工程规约（`01-Standards/移动端开发规则与适配规约.md`）与各垂直业务功能包（`02-Features/` 下各模块的 PRD、TechSpec 与避坑SOP）。
 - **【完整流程触发】**仅在完整流程或发生重大业务契约、核心交互范式变更时，同步更新 `F:\workplace\project\myself\my_alex_brain` 对应功能包或规范文档；常规极速修改免自动更新。
