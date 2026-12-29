@@ -16,10 +16,22 @@ export const usePermission = () => {
 		return canAccessPermission(permissionSet.value, permissionCode, judgeSuperAdmin(context.value));
 	};
 
+	const hasRole = (roleCode?: string) => {
+		if (!roleCode) return false;
+		if (getSuperAdmin.value) return true;
+		const target = roleCode.toLowerCase();
+		return (context.value?.roleList ?? []).some((role) =>
+			String(role?.roleCode || '')
+				.toLowerCase()
+				.includes(target),
+		);
+	};
+
 	return {
 		permissionContext: context,
 		permissionSet,
 		hasPermission,
+		hasRole,
 		isSuperAdmin: computed(() => judgeSuperAdmin(context.value)),
 	};
 };
