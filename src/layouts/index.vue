@@ -46,22 +46,22 @@ const handleRightClick = () => {
 <style scoped>
 .layout-container {
 	height: 100vh;
+	height: 100dvh;
 	display: flex;
 	flex-direction: column;
+	overflow: hidden;
 }
 
 .content-container {
 	flex: 1;
+	min-height: 0;
 	overflow-y: auto;
-	/* 确保有明确的高度限制 */
-	height: 0;
+	box-sizing: border-box;
+	-webkit-overflow-scrolling: touch;
 }
 
 .content-container.with-tabbar {
-	/* TabBar存在时，内容区域高度需要减去TabBar高度(50px) */
-	/* Note: Flex layout handles top navbar naturally.
-	   Standard van-tabbar is fixed at bottom, so we add padding-bottom to prevent content cover.
-	*/
-	padding-bottom: 50px;
+	/* TabBar 固定在底部，预留 TabBar 高度(50px) + 安全区，避免底部内容被遮挡 */
+	padding-bottom: calc(50px + env(safe-area-inset-bottom));
 }
 </style>

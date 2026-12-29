@@ -1,151 +1,128 @@
 <template>
 	<div class="home-container">
-		<!-- Section 1: 角色动态态势卡片 (Role-Aware Dashboard Card) -->
+		<!-- Section 1: 角色动态态势卡片 -->
 		<section
 			class="role-dashboard-section"
 			data-testid="dash-mobile-role-card"
 		>
-			<h1 class="van-sr-only">管理中心首页</h1>
 			<div class="role-card-wrapper">
-				<div class="role-card-header">
-					<div class="user-info-box">
-						<span class="user-greeting">{{ timeGreeting }}，{{ displayName }}</span>
-						<div class="tags-row">
-							<span
-								class="role-badge"
-								:class="roleClass"
-							>{{ roleTagText }}</span>
-							<span
-								v-if="orgName"
-								class="org-chip"
-							>{{ orgName }}</span>
-						</div>
-					</div>
-					<div class="date-badge">
-						<span class="date-text">{{ todayText }}</span>
-					</div>
+				<!-- 问候与家庭/机构信息压缩为一行小字 -->
+				<div class="meta-line">
+					<span class="meta-line-text">
+						{{ timeGreeting }}，{{ displayName }}<template v-if="orgName"> · {{ orgName }}</template> · {{ roleTagText }}
+					</span>
+					<span class="meta-line-date">{{ todayText }}</span>
 				</div>
 
-				<!-- 核心指标大盘 (动态聚合 + 骨架屏防闪烁) -->
+				<!-- 管理员服务离线告警条（全在线时不抢注意力） -->
+				<div
+					v-if="!isUserRole && !kpiLoading && offlineServiceCount > 0"
+					class="service-alert-bar"
+					role="alert"
+					data-testid="dash-mobile-kpi-services"
+				>
+					<van-icon
+						name="warning-o"
+						class="service-alert-icon"
+					/>
+					<span class="service-alert-text">
+						{{ offlineServiceCount }} 个服务离线（{{ onlineServiceCount }}/{{ totalServiceCount }} 在线）
+					</span>
+				</div>
+
+				<!-- 核心指标大盘：本月支出 / 本月收入 / 待处理 -->
 				<div
 					v-if="kpiLoading"
-					class="role-kpi-grid"
+					class="overview-kpi-grid"
 					data-testid="home-kpi-skeleton"
 				>
 					<div
-						v-if="isUserRole"
-						class="kpi-box main"
-					>
-						<div class="shimmer-bar sk-w-64 sk-h-12"></div>
-						<div class="shimmer-bar sk-w-120 sk-h-22 sk-my-6"></div>
-						<div class="shimmer-bar sk-w-88 sk-h-10"></div>
-					</div>
-					<div
-						v-for="idx in isUserRole ? 3 : 2"
+						v-for="idx in 3"
 						:key="`home-kpi-sk-${idx}`"
 						class="kpi-box"
 					>
-						<div class="shimmer-bar sk-w-64 sk-h-12"></div>
-						<div class="shimmer-bar sk-w-80 sk-h-20 sk-my-6"></div>
-						<div class="shimmer-bar sk-w-72 sk-h-10"></div>
+						<div class="shimmer-bar sk-w-48 sk-h-12"></div>
+						<div class="shimmer-bar sk-w-72 sk-h-20 sk-mt-8"></div>
 					</div>
 				</div>
 
 				<div
 					v-else
-					class="role-kpi-grid"
+					class="overview-kpi-grid"
 				>
-					<!-- 普通/家庭用户视角：礼金净结余 + 收礼 + 随礼 + 待办提醒 -->
-					<template v-if="isUserRole">
-						<div
-							class="kpi-box main"
-							data-testid="dash-mobile-kpi-balance"
-						>
-							<div class="kpi-label">礼金净结余</div>
-							<div
-								class="kpi-val"
-								:class="{ positive: giftOverview.netAmount >= 0, negative: giftOverview.netAmount < 0 }"
-							>
-								<span class="currency">¥</span>
-								<span class="num">{{ (giftOverview.netAmount || 0).toLocaleString() }}</span>
-							</div>
-							<div class="kpi-sub">共 {{ giftOverview.recordCount || 0 }} 笔流水</div>
+					<div
+						class="kpi-box click-box"
+						data-testid="dash-mobile-kpi-expense"
+						role="button"
+						tabindex="0"
+						@click="handleFinanceClick"
+						@keydown.enter="handleFinanceClick"
+					>
+						<div class="kpi-label">本月支出</div>
+						<div class="kpi-val">
+							<span class="currency">¥</span>
+							<span class="num">{{ formatCompactMoney(monthSummary.totalExpense) }}</span>
 						</div>
-						<div class="kpi-box">
-							<div class="kpi-label">累计收礼</div>
-							<div class="kpi-val receive">
-								<span class="currency">¥</span>
-								<span class="num">{{ (giftOverview.receiveAmount || 0).toLocaleString() }}</span>
-							</div>
-							<div class="kpi-sub">收礼总额</div>
-						</div>
-						<div class="kpi-box">
-							<div class="kpi-label">随礼支出</div>
-							<div class="kpi-val expense">
-								<span class="currency">¥</span>
-								<span class="num">{{
-									((giftOverview.giveAmount || 0) + (giftOverview.returnAmount || 0)).toLocaleString()
-								}}</span>
-							</div>
-							<div class="kpi-sub">随礼与回礼</div>
-						</div>
-						<div
-							class="kpi-box click-box"
-							data-testid="dash-mobile-kpi-remind"
-							role="button"
-							tabindex="0"
-							@click="handleRemindClick"
-							@keydown.enter="handleRemindClick"
-						>
-							<div class="kpi-label">到期与备忘</div>
-							<div class="kpi-val remind">
-								<span class="num">{{ unreadSummaryCount }}</span>
-								<span class="unit">条待办</span>
-							</div>
-							<div class="kpi-sub">查看消息 ›</div>
-						</div>
-					</template>
+					</div>
 
-					<!-- 管理员视角：待办通知 + 服务状态（顶部已展示机构徽章，不再重复渲染整行机构卡片） -->
-					<template v-else>
+					<div
+						class="kpi-box click-box"
+						data-testid="dash-mobile-kpi-income"
+						role="button"
+						tabindex="0"
+						@click="handleFinanceClick"
+						@keydown.enter="handleFinanceClick"
+					>
+						<div class="kpi-label">本月收入</div>
+						<div class="kpi-val">
+							<span class="currency">¥</span>
+							<span class="num">{{ formatCompactMoney(monthSummary.totalIncome) }}</span>
+						</div>
+					</div>
+
+					<div
+						class="kpi-box click-box"
+						data-testid="dash-mobile-kpi-remind"
+						role="button"
+						tabindex="0"
+						@click="handleRemindClick"
+						@keydown.enter="handleRemindClick"
+					>
+						<div class="kpi-label">待处理</div>
 						<div
-							class="kpi-box click-box"
-							data-testid="dash-mobile-kpi-remind"
-							role="button"
-							tabindex="0"
-							@click="handleRemindClick"
-							@keydown.enter="handleRemindClick"
+							class="kpi-val"
+							:class="unreadSummaryCount > 0 ? 'is-accent' : 'is-muted'"
 						>
-							<div class="kpi-label">待办到期通知</div>
-							<div class="kpi-val remind">
-								<span class="num">{{ unreadSummaryCount }}</span>
-								<span class="unit">条未读</span>
-							</div>
-							<div class="kpi-sub">查看消息 ›</div>
+							<span class="num">{{ unreadSummaryCount }}</span>
+							<span class="unit">条</span>
 						</div>
 						<div
-							class="kpi-box"
-							data-testid="dash-mobile-kpi-services"
+							v-if="unreadSummaryCount > 0"
+							class="kpi-sub"
 						>
-							<div class="kpi-label">集群微服务</div>
-							<div
-								class="kpi-val"
-								:class="onlineServiceCount === totalServiceCount ? 'receive' : 'expense'"
-							>
-								<span
-									class="kpi-status-dot"
-									:class="onlineServiceCount === totalServiceCount ? 'is-online' : 'is-warning'"
-									aria-hidden="true"
-								></span>
-								<span class="num">{{ onlineServiceCount }}</span>
-								<span class="unit">/ {{ totalServiceCount }} 在线</span>
-							</div>
-							<div class="kpi-sub">{{ serviceHealthSub }}</div>
+							查看消息 ›
 						</div>
-					</template>
+						<div
+							v-else
+							class="kpi-sub is-muted"
+						>
+							查看消息 ›
+						</div>
+					</div>
 				</div>
 
-				<!-- 快捷行动条：AI 记账 + 随礼记一笔 -->
+				<!-- 礼金摘要（普通用户视角轻量保留，不喧宾夺主） -->
+				<div
+					v-if="isUserRole && !kpiLoading"
+					class="gift-mini-row"
+					data-testid="dash-mobile-kpi-balance"
+				>
+					<span class="gift-mini-item">礼金净结余 <strong>¥{{ (giftOverview.netAmount || 0).toLocaleString() }}</strong></span>
+					<span class="gift-mini-item">收 ¥{{ (giftOverview.receiveAmount || 0).toLocaleString() }}</span>
+					<span class="gift-mini-item">出 ¥{{ ((giftOverview.giveAmount || 0) + (giftOverview.returnAmount || 0)).toLocaleString() }}</span>
+				</div>
+
+				<!-- 快捷行动条：AI 记账为唯一主按钮 -->
 				<div class="action-capsules-row">
 					<button
 						type="button"
@@ -168,10 +145,23 @@
 						<svg-icon
 							class="btn-svg-icon"
 							name="gift"
-							color="#4f6af6"
+							color="#334155"
 						/>
 						<span class="text">随礼记一笔</span>
 					</button>
+				</div>
+
+				<!-- 管理员全在线时极轻一行状态 -->
+				<div
+					v-if="!isUserRole && !kpiLoading && offlineServiceCount === 0"
+					class="service-ok-line"
+					data-testid="dash-mobile-kpi-services"
+				>
+					<span
+						class="service-ok-dot"
+						aria-hidden="true"
+					></span>
+					<span>{{ onlineServiceCount }}/{{ totalServiceCount }} {{ serviceHealthSub }}</span>
 				</div>
 
 				<!-- 模块保存动态 (集成于卡片底部，保持层级内敛统一) -->
@@ -255,10 +245,7 @@
 				>
 					<div class="group-header">
 						<div class="group-title-box">
-							<span
-								class="group-color-tag"
-								:style="{ backgroundColor: group.themeColor }"
-							></span>
+							<span class="group-color-tag"></span>
 							<h2 class="group-title">{{ group.title }}</h2>
 						</div>
 						<span class="group-count">{{ group.items.length }} 项</span>
@@ -275,14 +262,11 @@
 							@click="handleGridItemClick(item)"
 							@keydown.enter="handleGridItemClick(item)"
 						>
-							<div
-								class="icon-wrapper"
-								:style="{ backgroundColor: item.bgColor }"
-							>
+							<div class="icon-wrapper">
 								<svg-icon
 									class="homeSvgClass"
 									:name="item.icon"
-									:color="item.color"
+									:color="homePrimaryColor"
 								/>
 							</div>
 							<span class="homeFontClass">{{ formatMenuTitle(item.title) }}</span>
@@ -326,12 +310,14 @@ import { useNavBar } from '@/composables/useNavBar';
 import { useTabBar } from '@/composables/useTabBar';
 import { useDashboardStore } from '@/store/modules/dashboard/dashboard';
 import { useTabBarStore } from '@/store/modules/tabbar';
+import { useThemeStore } from '@/store/modules/theme';
 import { useUserStore } from '@/store/modules/user/user';
 import { routes, routesVersion } from '@/router';
 import type { MenuInfoData } from '@/views/user/menuInfo/config';
-import { formatDate } from '@/utils/dayjs';
+import { formatDate, getMonthRange } from '@/utils/dayjs';
 import { getSysMessageSummary } from '@/views/message/api';
 import { getGiftAnalysisOverview } from '@/views/finance/gift/analysis/api';
+import { getFinanceSummary } from '@/views/selfFinance/financeManager/api';
 import { getMicroServicesHealth } from '@/views/home/api';
 import { triggerHaptic } from '@/utils/haptics';
 import FinanceAiSheet from '@/views/selfFinance/financeManager/components/FinanceAiSheet.vue';
@@ -457,21 +443,11 @@ const formatMenuTitle = (rawTitle: string): string => {
 		.replace(/库存表$/, '库存');
 };
 
-// 分组主色调映射
-const GROUP_THEME_COLORS: Record<string, string> = {
-	用户权限: '#0058be',
-	用户管理: '#0058be',
-	店财务管理: '#8b5cf6',
-	财务信息: '#8b5cf6',
-	财务管理: '#8b5cf6',
-	猫超管理: '#ec4899',
-	商品管理: '#10b981',
-	礼尚往来: '#f59e0b',
-	常用功能: '#06b6d4',
-};
+const themeStore = useThemeStore();
+const homePrimaryColor = computed(() => themeStore.primaryColor || '#4f6af6');
 
-const getGroupThemeColor = (groupTitle: string, index: number): string => {
-	return GROUP_THEME_COLORS[groupTitle] || PALETTE[index % PALETTE.length].color;
+const getGroupThemeColor = (_groupTitle: string, _index: number): string => {
+	return homePrimaryColor.value;
 };
 
 // 今日日期文本
@@ -550,16 +526,6 @@ const roleTagText = computed(() => {
 		return userStore.roleInfo?.roleName || '机构主管';
 	}
 	return '家庭与随礼记账';
-});
-
-const roleClass = computed(() => {
-	if (isSuperAdmin.value) {
-		return 'role-super';
-	}
-	if (isOrgAdmin.value) {
-		return 'role-admin';
-	}
-	return 'role-user';
 });
 
 const displayName = computed(() => {
@@ -643,7 +609,45 @@ const handleRemindClick = () => {
 	router.push('/message');
 };
 
+const monthSummary = ref<{ totalExpense: number; totalIncome: number }>({
+	totalExpense: 0,
+	totalIncome: 0,
+});
+
+const formatCompactMoney = (val: number): string => {
+	const num = Number(val || 0);
+	return num.toLocaleString('zh-CN', {
+		minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+		maximumFractionDigits: 2,
+	});
+};
+
+const fetchMonthFinanceSummary = async () => {
+	try {
+		const [infoDateStart, infoDateEnd] = getMonthRange();
+		const { code, data } = await getFinanceSummary({
+			infoDateStart,
+			infoDateEnd,
+			isValid: '1',
+		});
+		if ((code === '200' || code === '00000') && data) {
+			monthSummary.value = {
+				totalExpense: Number(data.totalExpense || 0),
+				totalIncome: Number(data.totalIncome || 0),
+			};
+		}
+	} catch {
+		// 安全兜底
+	}
+};
+
+const handleFinanceClick = () => {
+	triggerHaptic('selection');
+	router.push('/selfFinance/financeManager');
+};
+
 const handleAiRecordSuccess = () => {
+	fetchMonthFinanceSummary();
 	fetchGiftStats();
 	refreshMessageUnreadBadge();
 };
@@ -662,9 +666,9 @@ const refreshMessageUnreadBadge = async () => {
 
 const onlineServiceCount = ref<number>(6);
 const totalServiceCount = ref<number>(6);
+const offlineServiceCount = computed(() => Math.max(totalServiceCount.value - onlineServiceCount.value, 0));
 const serviceHealthSub = computed(() => {
-	const offlineCount = Math.max(totalServiceCount.value - onlineServiceCount.value, 0);
-	return offlineCount === 0 ? '全部运行正常' : `${offlineCount} 个服务离线`;
+	return offlineServiceCount.value === 0 ? '全部运行正常' : `${offlineServiceCount.value} 个服务离线`;
 });
 
 const fetchServiceHealth = async () => {
@@ -684,7 +688,7 @@ const loadDashboardKpis = async (showSkeleton = false) => {
 		kpiLoading.value = true;
 	}
 	try {
-		const tasks: Promise<unknown>[] = [fetchGiftStats(), refreshMessageUnreadBadge()];
+		const tasks: Promise<unknown>[] = [fetchMonthFinanceSummary(), fetchGiftStats(), refreshMessageUnreadBadge()];
 		if (!isUserRole.value) {
 			tasks.push(fetchServiceHealth());
 		}
@@ -960,121 +964,119 @@ watch(
 
 <style lang="less" scoped>
 .home-container {
-	background-color: #f1f4fa;
-	padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+	background-color: #f8fafc;
+	padding: 12px 16px 16px;
 	box-sizing: border-box;
 	min-height: 100%;
 	overflow-x: hidden;
 }
 
-/* ─── Section 1: 角色动态态势卡片 (Soft UI 无边框分层) ─── */
+/* ─── Section 1: 角色动态态势卡片（圆角 16，间距仅用 8/12/16） ─── */
 .role-dashboard-section {
-	margin-bottom: 14px;
+	margin-bottom: 12px;
 }
 
 .role-card-wrapper {
 	background: #ffffff;
 	border-radius: 16px;
 	padding: 16px;
-	box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-}
-
-.role-card-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
-	margin-bottom: 14px;
-	gap: 8px;
-}
-
-.user-info-box {
+	box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
+	gap: 12px;
 }
 
-.user-greeting {
-	font-size: 16px;
-	font-weight: 700;
-	color: #0f172a;
-}
-
-.tags-row {
+/* 问候与家庭/机构信息压缩为一行小字 */
+.meta-line {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	flex-wrap: wrap;
-}
-
-.role-badge {
+	justify-content: space-between;
+	gap: 8px;
 	font-size: 12px;
-	font-weight: 600;
-	padding: 2px 9px;
-	border-radius: 9999px;
 	line-height: 16px;
-
-	&.role-super {
-		background-color: rgba(139, 92, 246, 0.12);
-		color: #7c3aed;
-	}
-
-	&.role-admin {
-		background-color: rgba(79, 106, 246, 0.12);
-		color: #4f6af6;
-	}
-
-	&.role-user {
-		background-color: rgba(16, 185, 129, 0.12);
-		color: #059669;
-	}
+	color: #64748b;
 }
 
-.org-chip {
-	font-size: 12px;
-	font-weight: 500;
-	color: #475569;
-	background: #f1f5f9;
-	padding: 2px 9px;
-	border-radius: 9999px;
-	max-width: 150px;
+.meta-line-text {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.date-badge {
-	font-size: 12px;
-	color: #64748b;
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
+.meta-line-date {
+	flex-shrink: 0;
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	color: #94a3b8;
+}
+
+/* 服务离线单行告警条 */
+.service-alert-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-radius: 12px;
+	background-color: #fef2f2;
+	color: #b91c1c;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 16px;
+}
+
+.service-alert-icon {
+	font-size: 14px;
 	flex-shrink: 0;
 }
 
-.role-kpi-grid {
+.service-alert-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* 全部在线极轻单行状态 */
+.service-ok-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	line-height: 16px;
+	color: #64748b;
+}
+
+.service-ok-dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: #94a3b8;
+	flex-shrink: 0;
+}
+
+/* 核心 3 列概览：本月支出 / 本月收入 / 待处理 */
+.overview-kpi-grid {
 	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 10px;
-	margin-bottom: 14px;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
 }
 
 .kpi-box {
 	background: #f8fafc;
 	border-radius: 12px;
-	padding: 12px;
+	padding: 12px 8px;
 	min-width: 0;
-
-	&.main {
-		grid-column: span 2;
-		background: linear-gradient(135deg, rgba(79, 106, 246, 0.08) 0%, #f8fafc 100%);
-	}
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 
 	&.click-box {
 		cursor: pointer;
 		transition:
 			transform 0.15s ease,
 			background-color 0.15s ease;
+
 		&:active {
 			transform: scale(0.98);
 			background-color: #f1f5f9;
@@ -1085,88 +1087,95 @@ watch(
 .kpi-label {
 	font-size: 12px;
 	font-weight: 500;
-	color: #475569;
-	margin-bottom: 4px;
+	line-height: 16px;
+	color: #64748b;
+	white-space: nowrap;
 }
 
 .kpi-val {
 	font-size: 16px;
-	font-weight: 800;
+	font-weight: 700;
 	color: #0f172a;
 	font-variant-numeric: tabular-nums;
 	display: flex;
 	align-items: baseline;
 	gap: 2px;
+	min-width: 0;
 
 	.currency {
 		font-size: 12px;
-		font-weight: 700;
+		font-weight: 600;
+		color: #475569;
 	}
 
 	.num {
-		font-size: 20px;
-		line-height: 1.15;
+		font-size: 16px;
+		line-height: 20px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.unit {
 		font-size: 12px;
-		font-weight: 600;
-		color: #475569;
+		font-weight: 500;
+		color: #64748b;
 		margin-left: 2px;
+		flex-shrink: 0;
 	}
 
-	&.positive {
-		color: #059669;
+	&.is-accent {
+		color: var(--primary-color, #4f6af6);
+
+		.unit {
+			color: var(--primary-color, #4f6af6);
+		}
 	}
 
-	&.negative {
-		color: #e11d48;
-	}
-
-	&.receive {
-		color: #059669;
-	}
-
-	&.expense {
-		color: #e11d48;
-	}
-
-	&.remind {
-		color: #4f6af6;
-	}
-}
-
-.kpi-status-dot {
-	display: inline-block;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	margin-right: 4px;
-	flex-shrink: 0;
-	vertical-align: middle;
-
-	&.is-online {
-		background-color: #059669;
-		box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
-	}
-
-	&.is-warning {
-		background-color: #e11d48;
-		box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.2);
+	&.is-muted {
+		color: #64748b;
+		font-weight: 600;
 	}
 }
 
 .kpi-sub {
-	font-size: 12px;
-	color: #64748b;
-	margin-top: 4px;
-	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	line-height: 14px;
+	color: var(--primary-color, #4f6af6);
+	white-space: nowrap;
+
+	&.is-muted {
+		color: #94a3b8;
+	}
 }
 
+/* 普通用户礼金辅助行（单行灰阶） */
+.gift-mini-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding-top: 8px;
+	border-top: 0.5px solid #e2e8f0;
+	font-size: 12px;
+	color: #64748b;
+	font-variant-numeric: tabular-nums;
+
+	strong {
+		color: #0f172a;
+		font-weight: 600;
+	}
+}
+
+.gift-mini-item {
+	white-space: nowrap;
+}
+
+/* 快捷行动条：AI 记账为唯一主按钮 */
 .action-capsules-row {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 10px;
+	gap: 12px;
 }
 
 .capsule-btn {
@@ -1176,12 +1185,11 @@ watch(
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
+	gap: 8px;
 	padding: 0 12px;
 	border-radius: 12px;
 	font-size: 14px;
 	font-weight: 600;
-	border: none;
 	white-space: nowrap;
 	cursor: pointer;
 	transition: transform 0.15s ease;
@@ -1208,36 +1216,36 @@ watch(
 	}
 
 	&.ai-btn {
-		background: linear-gradient(135deg, #4f6af6 0%, #6366f1 100%);
+		border: none;
+		background-color: var(--primary-color, #4f6af6);
 		color: #ffffff;
-		box-shadow: 0 6px 14px -3px rgba(79, 106, 246, 0.32);
 	}
 
 	&.ghost-btn {
-		background: rgba(79, 106, 246, 0.1);
-		color: #4f6af6;
+		border: 1px solid #e2e8f0;
+		background: #ffffff;
+		color: #334155;
+		font-weight: 500;
 	}
 }
 
 .sub-stats-scroller {
-	margin-top: 14px;
 	padding-top: 12px;
-	border-top: 0.5px solid rgba(15, 23, 42, 0.08);
-	background: transparent;
-	box-shadow: none;
-	border-radius: 0;
+	border-top: 0.5px solid #e2e8f0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .sub-stats-title {
 	font-size: 12px;
 	color: #64748b;
-	margin-bottom: 6px;
 }
 
 .sub-stats-chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: 8px;
 }
 
 .mini-chip {
@@ -1251,7 +1259,7 @@ watch(
 
 /* ─── Section 2: 搜索栏 ─── */
 .search-section {
-	margin-bottom: 14px;
+	margin-bottom: 12px;
 }
 
 .menu-search-bar {
@@ -1261,8 +1269,8 @@ watch(
 	:deep(.van-search__content) {
 		background-color: #ffffff;
 		border: none;
-		box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-		border-radius: 9999px;
+		box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+		border-radius: 16px;
 	}
 }
 
@@ -1270,40 +1278,41 @@ watch(
 .menu-groups-container {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 }
 
 .group-card {
 	background-color: #ffffff;
 	border-radius: 16px;
-	padding: 15px 14px 16px;
-	box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+	padding: 16px;
+	box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
 }
 
 .group-header {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	margin-bottom: 14px;
-	padding-bottom: 10px;
-	border-bottom: 0.5px solid rgba(15, 23, 42, 0.08);
+	margin-bottom: 12px;
+	padding-bottom: 12px;
+	border-bottom: 0.5px solid #e2e8f0;
 }
 
 .group-title-box {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 }
 
 .group-color-tag {
-	width: 4px;
+	width: 3px;
 	height: 14px;
 	border-radius: 9999px;
+	background-color: var(--primary-color, #4f6af6);
 }
 
 .group-title {
 	font-size: 14px;
-	font-weight: 700;
+	font-weight: 600;
 	color: #0f172a;
 	margin: 0;
 	line-height: 18px;
@@ -1311,19 +1320,19 @@ watch(
 
 .group-count {
 	font-size: 12px;
-	color: #475569;
+	color: #64748b;
 	background-color: #f1f5f9;
-	padding: 2px 9px;
+	padding: 2px 8px;
 	border-radius: 9999px;
-	font-weight: 600;
+	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 }
 
-/* 4列紧凑网格系统 */
+/* 4列紧凑网格系统（间距严格 8/12） */
 .group-grid {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);
-	row-gap: 14px;
+	row-gap: 12px;
 	column-gap: 8px;
 }
 
@@ -1332,10 +1341,10 @@ watch(
 	flex-direction: column;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 6px;
+	gap: 8px;
 	cursor: pointer;
 	padding: 4px 2px;
-	border-radius: 10px;
+	border-radius: 12px;
 	transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 
 	&:active {
@@ -1343,30 +1352,32 @@ watch(
 	}
 }
 
+/* 统一图标底色（浅灰微底）+ 统一线条粗细 + 单一主色 */
 .icon-wrapper {
 	width: 44px;
 	height: 44px;
 	border-radius: 12px;
+	background-color: var(--theme-soft-bg, #f1f5f9);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	transition:
-		background-color 0.2s ease,
-		transform 0.2s ease;
 }
 
 .homeSvgClass {
 	height: 22px;
 	width: 22px;
+
+	:deep(*) {
+		stroke-width: 1.75;
+	}
 }
 
 .homeFontClass {
-	font-size: 13px;
+	font-size: 12px;
 	font-weight: 500;
-	color: #1e293b;
+	color: #334155;
 	text-align: center;
-	line-height: 17px;
-	letter-spacing: -0.01em;
+	line-height: 16px;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
@@ -1378,19 +1389,19 @@ watch(
 
 /* 搜索空状态 */
 .search-empty-box {
-	padding: 20px 0;
+	padding: 16px 0;
 }
 
 .clear-search-btn {
-	margin-top: 10px;
+	margin-top: 8px;
 	height: 36px;
 	min-height: 36px;
 	padding: 0 16px;
 	border-radius: 9999px;
 	font-size: 13px;
 	font-weight: 500;
-	color: #4f6af6;
-	background: rgba(79, 106, 246, 0.08);
+	color: var(--primary-color, #4f6af6);
+	background: var(--theme-soft-bg, rgba(79, 106, 246, 0.08));
 	border: none;
 	cursor: pointer;
 
@@ -1400,7 +1411,7 @@ watch(
 }
 
 .shimmer-bar {
-	border-radius: 6px;
+	border-radius: 8px;
 	background: #e2e8f0;
 	animation: homeKpiPulse 1.4s ease-in-out infinite;
 }
@@ -1408,7 +1419,7 @@ watch(
 .search-skeleton-bar {
 	width: 100%;
 	height: 36px;
-	border-radius: 9999px;
+	border-radius: 16px;
 }
 
 .sk-w-4 {
@@ -1423,23 +1434,8 @@ watch(
 .sk-w-48 {
 	width: 48px;
 }
-.sk-w-64 {
-	width: 64px;
-}
 .sk-w-72 {
 	width: 72px;
-}
-.sk-w-80 {
-	width: 80px;
-}
-.sk-w-88 {
-	width: 88px;
-}
-.sk-w-120 {
-	width: 120px;
-}
-.sk-h-10 {
-	height: 10px;
 }
 .sk-h-12 {
 	height: 12px;
@@ -1453,20 +1449,17 @@ watch(
 .sk-h-20 {
 	height: 20px;
 }
-.sk-h-22 {
-	height: 22px;
-}
 .sk-h-44 {
 	height: 44px;
 }
 .sk-mt-2 {
-	margin-top: 2px;
+	margin-top: 8px;
 }
-.sk-my-6 {
-	margin: 6px 0;
+.sk-mt-8 {
+	margin-top: 8px;
 }
 .sk-rounded-14 {
-	border-radius: 14px;
+	border-radius: 12px;
 }
 .sk-rounded-pill {
 	border-radius: 9999px;

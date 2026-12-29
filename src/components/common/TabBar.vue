@@ -2,8 +2,9 @@
 	<van-tabbar
 		v-model="curActive"
 		route
+		safe-area-inset-bottom
 		:active-color="themeStore.primaryColor"
-		inactive-color="#969799"
+		inactive-color="#94a3b8"
 		class="custom-tab-bar"
 		data-testid="app-tabbar"
 	>
@@ -19,13 +20,13 @@
 				<van-icon
 					v-if="item.icon && item.icon.startsWith('van-')"
 					:name="item.icon.replace('van-', '')"
-					:color="slotProps.active ? themeStore.primaryColor : '#969799'"
+					:color="slotProps.active ? themeStore.primaryColor : '#94a3b8'"
 					class="tab-icon"
 				/>
 				<svg-icon
 					v-else
 					:name="item.icon"
-					:color="slotProps.active ? themeStore.primaryColor : '#969799'"
+					:color="slotProps.active ? themeStore.primaryColor : '#94a3b8'"
 					class="tab-icon"
 				/>
 			</template>
