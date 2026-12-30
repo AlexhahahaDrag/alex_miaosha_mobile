@@ -72,7 +72,7 @@ describe('移动端工作台角色态势卡片与业务聚合测试 (Mobile Home
 		expect(netAmount).toBe(20000);
 	});
 
-	it('触觉微反馈：点击 AI 记账触发 light 触感，点击随礼/待办触发 selection 触感', () => {
+	it('触觉微反馈：点击记账触发 light 触感，点击随礼/待办触发 selection 触感', () => {
 		triggerHaptic('light');
 		expect(navigator.vibrate).toHaveBeenCalledWith(15);
 
@@ -89,7 +89,8 @@ describe('移动端工作台角色态势卡片与业务聚合测试 (Mobile Home
 		// 1. 快捷按钮必须显式锁定 btn-svg-icon 16x16 宽高与双列 grid，防止礼盒 SVG 撑爆卡片
 		expect(homeSource).toContain('btn-svg-icon');
 		expect(homeSource).toContain('grid-template-columns: 1fr 1fr');
-		expect(homeSource).toContain('AI 记账');
+		expect(homeSource).toContain('<span class="text">记账</span>');
+		expect(homeSource).toContain('router.push(\'/selfFinance/financeManager/financeManagerDetail\')');
 		expect(homeSource).not.toContain('AI 智能流式记账');
 
 		// 2. 清理 AI 腔废话文案（unslop Rule 16 / 23 / 26 / 27）

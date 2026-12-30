@@ -54,6 +54,7 @@
 				<div
 					v-else
 					class="role-kpi-grid"
+					:class="{ 'role-kpi-grid--single': !isSuperAdmin }"
 				>
 					<!-- 普通/家庭用户视角：礼金净结余 + 收礼 + 随礼 + 待办提醒 -->
 					<template v-if="isUserRole">
@@ -106,7 +107,7 @@
 						</div>
 					</template>
 
-					<!-- 管理员视角：待办通知 + 服务状态（顶部已展示机构徽章，不再重复渲染整行机构卡片） -->
+					<!-- 管理员视角：待办通知 + 仅超管可见的服务状态（顶部已展示机构徽章，不再重复渲染整行机构卡片） -->
 					<template v-else>
 						<div
 							class="kpi-box click-box"
@@ -124,6 +125,7 @@
 							<div class="kpi-sub">查看消息 ›</div>
 						</div>
 						<div
+							v-if="isSuperAdmin"
 							class="kpi-box"
 							data-testid="dash-mobile-kpi-services"
 						>
@@ -145,19 +147,19 @@
 					</template>
 				</div>
 
-				<!-- 快捷行动条：AI 记账 + 随礼记一笔 -->
+				<!-- 快捷行动条：记账 + 随礼记一笔 -->
 				<div class="action-capsules-row">
 					<button
 						type="button"
 						class="capsule-btn ai-btn"
-						data-testid="dash-mobile-btn-ai-ledger"
-						@click="handleAiLedgerClick"
+						data-testid="dash-mobile-btn-record"
+						@click="handleRecordClick"
 					>
 						<van-icon
 							name="edit"
 							class="btn-vant-icon"
 						/>
-						<span class="text">AI 记账</span>
+						<span class="text">记账</span>
 					</button>
 					<button
 						type="button"
@@ -312,11 +314,6 @@
 				</van-empty>
 			</div>
 		</template>
-		<!-- AI 智能记账 ActionSheet 抽屉 -->
-		<finance-ai-sheet
-			v-model:show="showAiSheet"
-			@success="handleAiRecordSuccess"
-		/>
 	</div>
 </template>
 
@@ -334,7 +331,6 @@ import { getSysMessageSummary } from '@/views/message/api';
 import { getGiftAnalysisOverview } from '@/views/finance/gift/analysis/api';
 import { getMicroServicesHealth } from '@/views/home/api';
 import { triggerHaptic } from '@/utils/haptics';
-import FinanceAiSheet from '@/views/selfFinance/financeManager/components/FinanceAiSheet.vue';
 
 const router = useRouter();
 const dashboardStore = useDashboardStore();
@@ -467,7 +463,6 @@ const GROUP_THEME_COLORS: Record<string, string> = {
 	猫超管理: '#ec4899',
 	商品管理: '#10b981',
 	礼尚往来: '#f59e0b',
-	常用功能: '#06b6d4',
 };
 
 const getGroupThemeColor = (groupTitle: string, index: number): string => {
@@ -604,7 +599,6 @@ const giftOverview = ref<GiftOverviewStats>({
 	netAmount: 0,
 });
 const unreadSummaryCount = ref<number>(0);
-const showAiSheet = ref<boolean>(false);
 const kpiLoading = ref<boolean>(false);
 
 const fetchGiftStats = async () => {
@@ -628,9 +622,9 @@ const fetchGiftStats = async () => {
 	}
 };
 
-const handleAiLedgerClick = () => {
+const handleRecordClick = () => {
 	triggerHaptic('light');
-	showAiSheet.value = true;
+	router.push('/selfFinance/financeManager/financeManagerDetail');
 };
 
 const handleAddGiftClick = () => {
@@ -641,11 +635,6 @@ const handleAddGiftClick = () => {
 const handleRemindClick = () => {
 	triggerHaptic('selection');
 	router.push('/message');
-};
-
-const handleAiRecordSuccess = () => {
-	fetchGiftStats();
-	refreshMessageUnreadBadge();
 };
 
 const refreshMessageUnreadBadge = async () => {
@@ -685,7 +674,7 @@ const loadDashboardKpis = async (showSkeleton = false) => {
 	}
 	try {
 		const tasks: Promise<unknown>[] = [fetchGiftStats(), refreshMessageUnreadBadge()];
-		if (!isUserRole.value) {
+		if (isSuperAdmin.value) {
 			tasks.push(fetchServiceHealth());
 		}
 		await Promise.all(tasks);
@@ -793,7 +782,6 @@ const collectMenuInfoLeaves = (nodes: MenuInfoData[]): MenuItem[] => {
 
 const buildMenuGroupsFromStore = (menus: MenuInfoData[]): MenuGroup[] => {
 	const resultGroups: MenuGroup[] = [];
-	const orphanItems: MenuItem[] = [];
 
 	menus.forEach((top) => {
 		const topName = String(top.name || '');
@@ -819,27 +807,9 @@ const buildMenuGroupsFromStore = (menus: MenuInfoData[]): MenuGroup[] => {
 					});
 				}
 			}
-		} else if (isTopShowInHome && topPath && topTitle) {
-			const iconCfg = getIconConfig(topTitle, top.icon ? String(top.icon) : undefined, orphanItems.length);
-			orphanItems.push({
-				name: topName,
-				title: topTitle,
-				path: topPath,
-				icon: iconCfg.name,
-				color: iconCfg.color,
-				bgColor: iconCfg.bgColor,
-			});
 		}
 	});
 
-	if (orphanItems.length > 0) {
-		resultGroups.push({
-			id: 'common_group',
-			title: '常用功能',
-			themeColor: '#06b6d4',
-			items: orphanItems,
-		});
-	}
 	return resultGroups;
 };
 
@@ -850,7 +820,6 @@ const initMenuGroups = () => {
 	// 从全局路由表中获取完整路由定义
 	const rawRoutes = (routes.length ? routes : router?.options?.routes || []) as RouteRecordRaw[];
 	const resultGroups: MenuGroup[] = [];
-	const orphanItems: MenuItem[] = [];
 
 	rawRoutes.forEach((topRoute) => {
 		const topName = String(topRoute.name || '');
@@ -881,30 +850,8 @@ const initMenuGroups = () => {
 					});
 				}
 			}
-		} else if (isTopShowInHome && topRoute.path && topRoute.meta?.title) {
-			// 独立无子级的单页面，收纳至孤立项
-			const title = String(topRoute.meta.title);
-			const iconCfg = getIconConfig(title, topRoute.meta?.icon as string, orphanItems.length);
-			orphanItems.push({
-				name: topName,
-				title,
-				path: topRoute.path,
-				icon: iconCfg.name,
-				color: iconCfg.color,
-				bgColor: iconCfg.bgColor,
-			});
 		}
 	});
-
-	// 若存在孤立项，汇总入独立卡片
-	if (orphanItems.length > 0) {
-		resultGroups.push({
-			id: 'common_group',
-			title: '常用功能',
-			themeColor: '#06b6d4',
-			items: orphanItems,
-		});
-	}
 
 	if (resultGroups.length > 0) {
 		menuGroups.value = resultGroups;
@@ -1057,6 +1004,10 @@ watch(
 	grid-template-columns: repeat(2, 1fr);
 	gap: 10px;
 	margin-bottom: 14px;
+
+	&--single {
+		grid-template-columns: 1fr;
+	}
 }
 
 .kpi-box {
