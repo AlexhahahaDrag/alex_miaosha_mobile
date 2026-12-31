@@ -4,7 +4,7 @@ const apiPrefix = import.meta.env.VITE_APP_API_PREFIX;
 
 type QueryParams = Record<string, unknown>;
 
-function formatUrl(url: string) {
+export function formatUrl(url: string) {
 	// 将 /api/am-{service}/{path} 转换为 /api/am-{service}/{apiPrefix}/{path}
 	// 例如：/api/am-finance/dict-info/... → /api/am-finance/api/v1/dict-info/...
 	return url.replace(/^\/(api\/am-[^/]+)\/(.*)/, `/$1/${apiPrefix}/$2`).replace(/\/+/g, '/');
