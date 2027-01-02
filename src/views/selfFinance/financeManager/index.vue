@@ -517,6 +517,13 @@ const filteredRecords = computed(() => {
 	});
 });
 
+const isTransferRecord = (item: FinanceManagerData): boolean => {
+	const typeCode = item.typeCode?.trim() || '';
+	const typeName = item.typeName?.trim() || '';
+	const name = item.name?.trim() || '';
+	return typeCode === '转账' || typeName === '转账' || name === '转账';
+};
+
 const groupedDataSource = computed<GroupedFinanceRecords[]>(() => {
 	const groups = new Map<string, GroupedFinanceRecords>();
 
@@ -535,11 +542,13 @@ const groupedDataSource = computed<GroupedFinanceRecords[]>(() => {
 			} satisfies GroupedFinanceRecords);
 
 		currentGroup.items.push(item);
-		const amount = Number(item.amount || 0);
-		if (item.incomeAndExpenses === 'income') {
-			currentGroup.income += amount;
-		} else {
-			currentGroup.expense += amount;
+		if (!isTransferRecord(item)) {
+			const amount = Number(item.amount || 0);
+			if (item.incomeAndExpenses === 'income') {
+				currentGroup.income += amount;
+			} else {
+				currentGroup.expense += amount;
+			}
 		}
 
 		groups.set(dateStr, currentGroup);
