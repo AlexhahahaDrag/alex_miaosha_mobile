@@ -14,6 +14,7 @@
 				<van-icon
 					:name="props.info.rightIcon"
 					size="18"
+					color="#5b5bd6"
 				/>
 			</div>
 		</template>
@@ -68,15 +69,28 @@ const emit = defineEmits(['clickRight']);
 </script>
 
 <style scoped>
+:deep(.van-nav-bar__title) {
+	font-size: 17px;
+	font-weight: 600;
+	color: #111827;
+}
+
+:deep(.van-nav-bar__arrow) {
+	color: #4b5563;
+}
+
 .nav-right-icon-wrapper {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
-	background-color: var(--theme-soft-bg, rgba(59, 130, 246, 0.12));
+	width: 30px;
+	height: 30px;
+	background-color: #eef0ff;
 	border-radius: 50%;
-	color: var(--primary-color, #3b82f6);
-	box-shadow: 0 2px 8px var(--theme-focus-ring, rgba(59, 130, 246, 0.14));
+	color: #5b5bd6;
+}
+
+.nav-right-icon-wrapper :deep(.van-icon) {
+	color: #5b5bd6;
 }
 </style>

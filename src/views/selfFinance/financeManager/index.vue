@@ -46,24 +46,50 @@
 			</div>
 
 			<div class="quick-time-bar">
-				<div class="quick-time-bar__tray">
-					<button
-						v-for="item in quickTimeOptions"
-						:key="item.value"
-						type="button"
-						:class="['quick-time-chip', { 'quick-time-chip--active': activeTimePreset === item.value }]"
-						@click="onSelectQuickTime(item.value)"
+				<div
+					ref="timeTrayRef"
+					class="quick-time-bar__tray"
+				>
+					<div
+						ref="timeTrackRef"
+						class="quick-time-bar__track"
 					>
-						{{ item.label }}
-					</button>
-					<button
-						v-if="activeTimePreset === 'custom'"
-						type="button"
-						class="quick-time-chip quick-time-chip--active"
-						@click="onSelectQuickTime('custom')"
-					>
-						{{ getTimePresetLabel('custom') }}
-					</button>
+						<span
+							v-show="sliderState.ready"
+							:class="[
+								'quick-time-bar__thumb',
+								{
+									'is-moving-right': sliderState.direction === 'right',
+									'is-moving-left': sliderState.direction === 'left',
+									'is-no-transition': !sliderState.animated,
+								},
+							]"
+							:style="{
+								left: `${sliderState.left}px`,
+								right: `${sliderState.right}px`,
+							}"
+							aria-hidden="true"
+						></span>
+						<button
+							v-for="item in quickTimeOptions"
+							:key="item.value"
+							:ref="(el) => setTimeBtnRef(item.value, el)"
+							type="button"
+							:class="['quick-time-chip', { 'quick-time-chip--active': activeTimePreset === item.value }]"
+							@click="onSelectQuickTime(item.value)"
+						>
+							{{ item.label }}
+						</button>
+						<button
+							v-if="activeTimePreset === 'custom'"
+							:ref="(el) => setTimeBtnRef('custom', el)"
+							type="button"
+							class="quick-time-chip quick-time-chip--active"
+							@click="onSelectQuickTime('custom')"
+						>
+							{{ getTimePresetLabel('custom') }}
+						</button>
+					</div>
 				</div>
 			</div>
 
@@ -216,6 +242,7 @@
 		<van-back-top
 			target="#finance-manager-scroll"
 			:bottom="100"
+			class="finance-back-top"
 		/>
 	</div>
 </template>
@@ -523,13 +550,91 @@ const groupedDataSource = computed<GroupedFinanceRecords[]>(() => {
 
 const getWeekdayLabel = (date: string) => formatDayjs(date).format('ddd').replace('.', '');
 
+const timeTrayRef = ref<HTMLElement | null>(null);
+const timeTrackRef = ref<HTMLElement | null>(null);
+const timeBtnRefs = new Map<string, HTMLElement>();
+const sliderState = ref<{
+	ready: boolean;
+	animated: boolean;
+	direction: 'left' | 'right' | '';
+	left: number;
+	right: number;
+}>({
+	ready: false,
+	animated: false,
+	direction: '',
+	left: 0,
+	right: 0,
+});
+
+const setTimeBtnRef = (key: string, el: unknown) => {
+	if (el instanceof HTMLElement) {
+		timeBtnRefs.set(key, el);
+	} else {
+		timeBtnRefs.delete(key);
+	}
+};
+
+const getPresetOrder = (preset: string): number => {
+	const idx = quickTimeOptions.findIndex((item) => item.value === preset);
+	if (idx >= 0) {
+		return idx;
+	}
+	return preset === 'custom' ? quickTimeOptions.length : -1;
+};
+
+const updateTimeSlider = (animate = true, prevPreset?: string) => {
+	nextTick(() => {
+		const track = timeTrackRef.value;
+		const activeBtn = timeBtnRefs.get(activeTimePreset.value);
+		if (!track || !activeBtn) {
+			return;
+		}
+		const prevIdx = prevPreset ? getPresetOrder(prevPreset) : -1;
+		const nextIdx = getPresetOrder(activeTimePreset.value);
+		let direction: 'left' | 'right' | '' = '';
+		if (animate && prevIdx >= 0 && nextIdx >= 0 && prevIdx !== nextIdx) {
+			direction = nextIdx > prevIdx ? 'right' : 'left';
+		}
+
+		sliderState.value = {
+			ready: true,
+			animated: animate && direction !== '',
+			direction,
+			left: activeBtn.offsetLeft,
+			right: Math.max(0, track.offsetWidth - activeBtn.offsetLeft - activeBtn.offsetWidth),
+		};
+
+		// 若出现自定义选项导致横向滚动，平滑将选中项滚入可视区
+		const tray = timeTrayRef.value;
+		if (tray && tray.scrollWidth > tray.clientWidth) {
+			activeBtn.scrollIntoView({ behavior: animate ? 'smooth' : 'auto', block: 'nearest', inline: 'nearest' });
+		}
+	});
+};
+
+const handleWindowResize = () => updateTimeSlider(false);
+
+watch(activeTimePreset, (nextVal, prevVal) => {
+	if (nextVal !== prevVal) {
+		updateTimeSlider(true, prevVal);
+	}
+});
+
 onMounted(async () => {
+	updateTimeSlider(false);
+	window.addEventListener('resize', handleWindowResize);
 	await Promise.all([fetchCategories(), fetchUsers()]);
 	if (route.query.fromSource) {
 		searchInfo.value.fromSource = route.query.fromSource as string;
 	}
 	await onSearch();
 	await loadBudgetStatus();
+	updateTimeSlider(false);
+});
+
+onBeforeUnmount(() => {
+	window.removeEventListener('resize', handleWindowResize);
 });
 </script>
 
@@ -539,8 +644,7 @@ onMounted(async () => {
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-
-	background-color: #f1f4fa;
+	background-color: #f6f7fb;
 }
 
 .page-search {
@@ -548,8 +652,8 @@ onMounted(async () => {
 	top: 0;
 	flex-shrink: 0;
 	z-index: 20;
-	padding: 10px 12px 6px;
-	background: #f1f4fa;
+	padding: 12px 16px 8px;
+	background: #f6f7fb;
 
 	.search-shell {
 		display: flex;
@@ -564,10 +668,13 @@ onMounted(async () => {
 			padding: 0;
 
 			:deep(.van-search__content) {
+				height: 44px;
+				display: flex;
+				align-items: center;
 				background: #ffffff;
-				border: none;
-				border-radius: 999px;
-				box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+				border: 1px solid #e7eaf0;
+				border-radius: 12px;
+				box-shadow: none;
 			}
 		}
 
@@ -578,10 +685,10 @@ onMounted(async () => {
 			padding: 0;
 			border-radius: 12px;
 			font-size: 18px;
-			border: 1px solid transparent;
-			color: #475569;
+			border: 1px solid #e7eaf0;
+			color: #4b5563;
 			background: #ffffff;
-			box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+			box-shadow: none;
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -593,14 +700,14 @@ onMounted(async () => {
 				transform 0.2s ease;
 
 			&.is-active {
-				color: #4f46e5;
-				background: rgba(79, 106, 246, 0.1);
-				border-color: rgba(79, 106, 246, 0.28);
+				color: #5b5bd6;
+				background: #eef0ff;
+				border-color: rgba(91, 91, 214, 0.35);
 			}
 
 			&:active {
-				background: #e2e8f0;
-				color: #3730a3;
+				background: #eef0f5;
+				color: #5b5bd6;
 				transform: scale(0.96);
 			}
 		}
@@ -612,7 +719,7 @@ onMounted(async () => {
 			width: 7px;
 			height: 7px;
 			border-radius: 50%;
-			background-color: #4f46e5;
+			background-color: #5b5bd6;
 			box-shadow: 0 0 0 2px #ffffff;
 		}
 
@@ -622,9 +729,9 @@ onMounted(async () => {
 			border-radius: 12px;
 			font-size: 14px;
 			font-weight: 600;
-			color: #3730a3;
-			background: rgba(79, 106, 246, 0.12);
-			border: none;
+			color: #5b5bd6;
+			background: #eef0ff;
+			border: 1px solid rgba(91, 91, 214, 0.16);
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
@@ -637,27 +744,23 @@ onMounted(async () => {
 
 			.search-shell__ai-icon {
 				font-size: 16px;
-				color: #3730a3;
+				color: #5b5bd6;
 			}
 
 			&:active {
 				transform: scale(0.96);
-				background: rgba(79, 106, 246, 0.2);
+				background: #e2e5ff;
 			}
 		}
 	}
 
 	.quick-time-bar {
-		margin-top: 8px;
+		margin-top: 12px;
 
 		&__tray {
-			display: grid;
-			grid-auto-flow: column;
-			grid-auto-columns: minmax(58px, 1fr);
-			gap: 4px;
 			padding: 3px;
-			background: #e6ebf5;
-			border-radius: 14px;
+			background: #eaedf5;
+			border-radius: 12px;
 			overflow-x: auto;
 			scrollbar-width: none;
 
@@ -666,34 +769,79 @@ onMounted(async () => {
 			}
 		}
 
+		&__track {
+			position: relative;
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(58px, 1fr);
+			width: 100%;
+			min-width: max-content;
+			gap: 4px;
+		}
+
+		&__thumb {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			border-radius: 9px;
+			background: #ffffff;
+			box-shadow: 0 1px 2px rgba(17, 24, 39, 0.06);
+			pointer-events: none;
+			z-index: 0;
+			will-change: left, right;
+
+			// 向右切换：右边缘（前缘）先动，左边缘（后缘）延迟 80ms 跟上，形成拉伸感
+			&.is-moving-right {
+				transition:
+					right 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+					left 0.3s cubic-bezier(0.32, 0.72, 0, 1) 0.08s;
+			}
+
+			// 向左切换：左边缘（前缘）先动，右边缘（后缘）延迟 80ms 跟上
+			&.is-moving-left {
+				transition:
+					left 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+					right 0.3s cubic-bezier(0.32, 0.72, 0, 1) 0.08s;
+			}
+
+			&.is-no-transition {
+				transition: none;
+			}
+		}
+
 		.quick-time-chip {
+			position: relative;
+			z-index: 1;
 			border: 0;
 			background: transparent;
-			color: #475569;
-			border-radius: 11px;
-			font-size: 12px;
+			color: #6b7280;
+			border-radius: 9px;
+			font-size: 13px;
 			font-weight: 500;
 			line-height: 1;
-			min-height: 34px;
+			height: 34px;
 			padding: 8px 6px;
 			text-align: center;
 			cursor: pointer;
 			white-space: nowrap;
 			transition:
-				color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-				background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-				box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+				color 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+				background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 
 			&--active {
-				color: #4338ca;
-				background: #ffffff;
+				color: #5b5bd6;
 				font-weight: 600;
-				box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 			}
 
 			&:active:not(&--active) {
-				background: rgba(255, 255, 255, 0.6);
+				background: rgba(255, 255, 255, 0.45);
 			}
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.quick-time-bar__thumb {
+			transition: none !important;
 		}
 	}
 
@@ -734,48 +882,48 @@ onMounted(async () => {
 }
 
 .card-list {
-	padding: 4px 12px calc(24px + env(safe-area-inset-bottom));
+	padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
 
 	.date-group {
-		margin-bottom: 14px;
+		margin-bottom: 16px;
 
 		&__header {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			padding: 8px 4px 6px;
+			padding: 8px 4px 8px;
 		}
 
 		&__title {
 			display: flex;
 			align-items: center;
-			gap: 6px;
+			gap: 8px;
 			font-size: 14px;
 			font-weight: 600;
-			color: #1e293b;
+			color: #111827;
 		}
 
 		&__weekday {
 			font-size: 12px;
-			font-weight: 500;
-			color: #64748b;
+			font-weight: 400;
+			color: #6b7280;
 		}
 
 		&__summary {
 			display: flex;
 			align-items: center;
-			gap: 10px;
+			gap: 12px;
 			font-size: 12px;
-			font-weight: 600;
+			font-weight: 500;
 			font-variant-numeric: tabular-nums;
-			color: #64748b;
+			color: #6b7280;
 
 			.summary-expense {
-				color: #475569;
+				color: #4b5563;
 			}
 
 			.summary-income {
-				color: #059669;
+				color: #16a34a;
 			}
 		}
 
@@ -783,16 +931,22 @@ onMounted(async () => {
 			.date-group__card {
 				background: #ffffff;
 				border-radius: 16px;
-				box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-				border: none;
+				box-shadow: none;
+				border: 1px solid #e7eaf0;
 				overflow: hidden;
 			}
 		}
 	}
 }
 
+:global(.finance-back-top) {
+	--van-back-top-background: #5b5bd6;
+	background-color: #5b5bd6 !important;
+	box-shadow: 0 2px 8px rgba(91, 91, 214, 0.25);
+}
+
 .skeleton-group {
-	padding: 6px 12px 8px;
+	padding: 8px 16px 8px;
 
 	.skeleton-date-header {
 		display: flex;
@@ -804,7 +958,8 @@ onMounted(async () => {
 	.skeleton-group-card {
 		background: #ffffff;
 		border-radius: 16px;
-		box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+		border: 1px solid #e7eaf0;
+		box-shadow: none;
 		overflow: hidden;
 	}
 
@@ -812,7 +967,7 @@ onMounted(async () => {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 12px 14px;
+		padding: 12px 16px;
 
 		&:not(:last-child) {
 			border-bottom: 0.5px solid rgba(15, 23, 42, 0.07);

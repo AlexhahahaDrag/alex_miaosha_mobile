@@ -94,10 +94,10 @@ export function useFinanceFilter(onSearchCallback?: () => void | Promise<void>) 
 	const showFilterPanel = computed(() => manualFilterPanelOpen.value);
 
 	const filterSections = computed(() => [
-		{ label: '支付方式', icon: 'balance-o', key: 'fromSource', options: sourceFilterOptions.value },
-		{ label: '类别', icon: 'apps-o', key: 'incomeAndExpenses', options: categoryFilterOptions.value },
-		{ label: '用户', icon: 'user-o', key: 'belongTo', options: userFilterOptions.value },
-		{ label: '时间', icon: 'underway-o', key: 'time', options: timeFilterOptions },
+		{ label: '支付方式', key: 'fromSource', columns: 4, options: sourceFilterOptions.value },
+		{ label: '收支类型', key: 'incomeAndExpenses', columns: 3, options: categoryFilterOptions.value },
+		{ label: '用户', key: 'belongTo', columns: 3, options: userFilterOptions.value },
+		{ label: '时间', key: 'time', columns: 3, options: timeFilterOptions },
 	]);
 
 	const onToggleFilterPanel = () => {

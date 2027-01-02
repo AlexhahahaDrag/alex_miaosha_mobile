@@ -47,7 +47,7 @@
 				</div>
 
 				<div class="finance-card-row__meta">
-					<span>{{ recordTime }} · {{ displaySubtitle }}</span>
+					{{ metaText }}
 				</div>
 			</div>
 
@@ -55,7 +55,6 @@
 				<div :class="['finance-card-row__amount', amountToneClass]">
 					{{ formattedAmount }}
 				</div>
-				<div class="finance-card-row__account">{{ accountName }}</div>
 			</div>
 		</div>
 
@@ -105,15 +104,17 @@ const props = defineProps({
 
 const emit = defineEmits(['click', 'delete']);
 
+const isPlaceholderTitle = (val: string) => /^[\p{P}\p{S}\s]*$/u.test(val);
+
 const displayTitle = computed(() => {
 	const item = props.item;
 	const rawName = item.name?.trim() || '';
 	const desc = item.description?.trim() || '';
 	const category = item.typeName?.trim() || item.typeCode?.trim() || '';
 
-	// 遇到空名称或通用词「转账」时，优先把具体事由/分类提权为主标题，消除满屏“转账”
-	if (!rawName || rawName === '转账') {
-		return desc || category || '转账';
+	// 遇到空名称、纯标点（如「。」）或通用词「转账」时，优先把具体事由/分类提权为主标题
+	if (!rawName || isPlaceholderTitle(rawName) || rawName === '转账') {
+		return desc || category || sourceName.value || '日常账单';
 	}
 	return rawName;
 });
@@ -151,52 +152,23 @@ const shouldShowTypeLabel = computed(() => {
 	return title !== type;
 });
 
-const sceneTheme = computed<SceneTheme>(() => {
-	const text =
-		`${props.item.name || ''} ${props.item.description || ''} ${props.item.typeName || ''} ${sourceName.value || ''}`.toLowerCase();
-
-	if (text.includes('话费') || text.includes('通讯') || text.includes('通信') || text.includes('手机')) {
-		return {
-			iconColor: '#F97316',
-			iconBg: '#FFF7ED',
-			tagText: '#EA580C',
-			tagBg: '#FFEDD5',
-		};
-	}
-	if (text.includes('水') || text.includes('用水') || text.includes('水利')) {
-		return {
-			iconColor: '#0284C7',
-			iconBg: '#F0F9FF',
-			tagText: '#0369A1',
-			tagBg: '#E0F2FE',
-		};
-	}
-	if (text.includes('燃气') || text.includes('采暖') || text.includes('天然气') || text.includes('煤气')) {
-		return {
-			iconColor: '#E11D48',
-			iconBg: '#FFF1F2',
-			tagText: '#BE123C',
-			tagBg: '#FFE4E6',
-		};
-	}
-	if (text.includes('电') || text.includes('供电') || text.includes('能源')) {
-		return {
-			iconColor: '#16A34A',
-			iconBg: '#F0FDF4',
-			tagText: '#15803D',
-			tagBg: '#DCFCE7',
-		};
-	}
-	// 银行卡 / 纯资金转账 / 通用
-	return {
-		iconColor: '#6366F1',
-		iconBg: '#EEF2FF',
-		tagText: '#4338CA',
-		tagBg: '#E0F2FE',
-	};
-});
+const sceneTheme = computed<SceneTheme>(() => ({
+	iconColor: '#5B5BD6',
+	iconBg: '#EEF0FF',
+	tagText: '#4C4CB8',
+	tagBg: '#EEF0FF',
+}));
 
 const accountName = computed(() => props.item.belongToName || '个人账户');
+
+const metaText = computed(() => {
+	const parts = [recordTime.value, displaySubtitle.value];
+	const member = accountName.value.trim();
+	if (member && member.toLowerCase() !== displaySubtitle.value.trim().toLowerCase()) {
+		parts.push(member);
+	}
+	return parts.filter(Boolean).join(' · ');
+});
 
 const LARGE_EXPENSE_THRESHOLD = 500;
 
@@ -251,24 +223,34 @@ const onDelete = () => {
 
 <style lang="less" scoped>
 .finance-card-row {
+	position: relative;
 	overflow: hidden;
 	background: #ffffff;
 
-	&--bordered {
-		border-bottom: 0.5px solid rgba(15, 23, 42, 0.07);
+	// 分隔线从图标右侧开始缩进，不切穿左侧图标
+	&--bordered::after {
+		content: '';
+		position: absolute;
+		left: 68px;
+		right: 16px;
+		bottom: 0;
+		height: 1px;
+		background: #eef0f5;
+		pointer-events: none;
 	}
 
 	&__content {
+		box-sizing: border-box;
 		display: grid;
 		grid-template-columns: 40px minmax(0, 1fr) auto;
 		gap: 12px;
 		align-items: center;
-		padding: 12px 14px;
+		padding: 12px 16px;
 		background: #ffffff;
 		transition: background-color 0.15s ease;
 
 		&:active {
-			background: #f8fafc;
+			background: #f6f7fb;
 		}
 	}
 
@@ -283,12 +265,14 @@ const onDelete = () => {
 	}
 
 	&__source-icon {
-		width: 20px;
-		height: 20px;
+		width: 22px;
+		height: 22px;
+		display: block;
+		flex-shrink: 0;
 	}
 
 	&__fallback-icon {
-		font-size: 19px;
+		font-size: 22px;
 	}
 
 	&__main {
@@ -298,7 +282,7 @@ const onDelete = () => {
 	&__top {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
 
 	&__title {
@@ -306,7 +290,8 @@ const onDelete = () => {
 		min-width: 0;
 		font-size: 15px;
 		font-weight: 600;
-		color: #1e293b;
+		line-height: 1.3;
+		color: #111827;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -317,16 +302,17 @@ const onDelete = () => {
 		padding: 2px 7px;
 		border-radius: 999px;
 		font-size: 11px;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.2;
 	}
 
 	&__meta {
-		display: flex;
-		align-items: center;
+		display: block;
 		margin-top: 3px;
 		font-size: 12px;
-		color: #64748b;
+		font-weight: 400;
+		line-height: 1.3;
+		color: #6b7280;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -334,38 +320,29 @@ const onDelete = () => {
 
 	&__side {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 3px;
+		align-items: center;
+		justify-content: flex-end;
 		margin-left: 8px;
 	}
 
 	&__amount {
-		font-size: 16px;
-		font-weight: 800;
-		line-height: 1.1;
+		font-size: 15px;
+		font-weight: 700;
+		line-height: 1.2;
 		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.01em;
 
 		&.is-income {
-			color: #059669;
+			color: #16a34a;
 		}
 
 		&.is-expense {
-			color: #0f172a;
+			color: #111827;
 		}
 
 		&.is-large-expense {
-			color: #e11d48;
+			color: #dc2626;
 		}
-	}
-
-	&__account {
-		font-size: 12px;
-		color: #64748b;
-		max-width: 100px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	&__delete {

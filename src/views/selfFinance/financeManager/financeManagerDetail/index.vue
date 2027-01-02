@@ -320,6 +320,64 @@
 			@apply="onApplyAiParseResult"
 		/>
 
+		<!-- 支付方式网格 Bottom Sheet（一屏全览、点击即选即关） -->
+		<van-popup
+			v-model:show="showPaymentSheet"
+			position="bottom"
+			round
+			safe-area-inset-bottom
+			class="payment-sheet-popup"
+		>
+			<div class="payment-sheet">
+				<div
+					class="payment-sheet__handle"
+					aria-hidden="true"
+				></div>
+				<header class="payment-sheet__header">
+					<span class="payment-sheet__title">支付方式</span>
+					<button
+						type="button"
+						class="payment-sheet__close"
+						aria-label="关闭"
+						@click="showPaymentSheet = false"
+					>
+						<van-icon name="cross" />
+					</button>
+				</header>
+
+				<div class="payment-sheet__grid">
+					<button
+						v-for="option in sortedPaymentOptions"
+						:key="option.typeCode"
+						type="button"
+						:class="['payment-sheet__item', { 'is-active': formInfo.fromSource === option.typeCode }]"
+						@click="onPickPaymentOption(option)"
+					>
+						<div class="payment-sheet__icon-box">
+							<svg-icon
+								v-if="option.iconLabel"
+								:name="option.iconLabel"
+								class="payment-sheet__icon"
+							/>
+							<van-icon
+								v-else
+								name="bill-o"
+								class="payment-sheet__fallback-icon"
+							/>
+							<span
+								v-if="formInfo.fromSource === option.typeCode"
+								class="payment-sheet__check"
+								aria-hidden="true"
+							>
+								<van-icon name="success" />
+							</span>
+						</div>
+						<span class="payment-sheet__label">{{ option.typeName }}</span>
+					</button>
+				</div>
+			</div>
+		</van-popup>
+
 		<!-- 弹窗选择组件 -->
 		<select-pop
 			:info="popInfo"
@@ -339,6 +397,7 @@ import type { Dayjs } from 'dayjs';
 import { showFailToast, showSuccessToast } from 'vant';
 import { getListName, type DictFieldConfig } from '@/views/common/config';
 import {
+	fromSourceTransferList,
 	rulesRef,
 	type FinanceManagerData,
 	type UniversalFinanceAiParseVo,
@@ -549,6 +608,51 @@ const isOtherPayment = computed(() => {
 	return !['wx', 'zfb', 'yhk'].includes(formInfo.value.fromSource || '');
 });
 
+// 支付方式网格 Bottom Sheet 开关与高频排序选项
+const showPaymentSheet = ref<boolean>(false);
+
+const PAYMENT_SORT_ORDER = ['wx', 'zfb', 'yhk', 'hb', 'bt', 'xj', 'mt', 'jd', 'hf', 'rqf', 'sf', 'df'];
+
+const getPaymentIconLabel = (code: string, name: string): string => {
+	const matched = fromSourceTransferList.find(
+		(item) => item.value === code || (name && item.name && name.includes(item.name)),
+	);
+	return matched?.label || '';
+};
+
+const sortedPaymentOptions = computed(() => {
+	const dictList = (dictInfoMap.fromSource?.value?.list || []) as DictInfo[];
+	const baseList =
+		dictList.length > 0
+			? dictList.map((item) => ({
+				typeCode: String(item.typeCode || ''),
+				typeName: String(item.typeName || item.typeCode || ''),
+			}))
+			: fromSourceTransferList
+				.filter((item) => item.value !== 'other')
+				.map((item) => ({
+					typeCode: item.value,
+					typeName: item.name,
+				}));
+
+	return baseList
+		.map((item) => ({
+			...item,
+			iconLabel: getPaymentIconLabel(item.typeCode, item.typeName),
+			order: PAYMENT_SORT_ORDER.indexOf(item.typeCode),
+		}))
+		.sort((a, b) => {
+			const oa = a.order === -1 ? 999 : a.order;
+			const ob = b.order === -1 ? 999 : b.order;
+			return oa - ob;
+		});
+});
+
+const onPickPaymentOption = (option: { typeCode: string; typeName: string }) => {
+	selectPayment(option.typeCode, option.typeName);
+	showPaymentSheet.value = false;
+};
+
 // 是否是当天
 const isTodayDate = computed(() => {
 	if (!formInfo.value.infoDate) return true;
@@ -702,6 +806,11 @@ const selectBelongTo = (user: UserManagerData) => {
 
 // 触发选择弹窗
 const choose = (type: string) => {
+	if (type === 'fromSource') {
+		triggerHaptic('click');
+		showPaymentSheet.value = true;
+		return;
+	}
 	const info = dictInfoMap[type] || (type === 'belongTo' ? belongToInfo : null);
 	if (info) {
 		if (type === 'belongTo') {
@@ -1679,6 +1788,143 @@ onMounted(() => {
 		.van-field__control {
 			font-size: 14px;
 		}
+	}
+}
+
+:deep(.payment-sheet-popup) {
+	border-radius: 20px 20px 0 0;
+	overflow: hidden;
+}
+
+.payment-sheet {
+	background: #ffffff;
+	padding: 8px 16px 20px;
+
+	&__handle {
+		width: 36px;
+		height: 4px;
+		border-radius: 999px;
+		background: #e2e5ed;
+		margin: 0 auto 12px;
+	}
+
+	&__header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 16px;
+		padding: 0 2px;
+	}
+
+	&__title {
+		font-size: 16px;
+		font-weight: 600;
+		color: #111827;
+	}
+
+	&__close {
+		width: 28px;
+		height: 28px;
+		border: none;
+		border-radius: 50%;
+		background: #f3f4f8;
+		color: #6b7280;
+		font-size: 14px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		cursor: pointer;
+
+		&:active {
+			background: #e7eaf0;
+		}
+	}
+
+	&__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 12px 8px;
+	}
+
+	&__item {
+		border: 1px solid transparent;
+		border-radius: 12px;
+		background: transparent;
+		padding: 8px 4px 6px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		cursor: pointer;
+		transition:
+			background-color 0.16s ease,
+			border-color 0.16s ease,
+			transform 0.12s ease;
+
+		&:active {
+			transform: scale(0.95);
+			background: #f6f7fb;
+		}
+
+		&.is-active {
+			background: #eef0ff;
+			border-color: #5b5bd6;
+
+			.payment-sheet__label {
+				color: #5b5bd6;
+				font-weight: 600;
+			}
+		}
+	}
+
+	&__icon-box {
+		position: relative;
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		background: #eef0ff;
+		color: #5b5bd6;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	&__icon {
+		width: 22px;
+		height: 22px;
+		display: block;
+	}
+
+	&__fallback-icon {
+		font-size: 22px;
+	}
+
+	&__check {
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		background: #5b5bd6;
+		color: #ffffff;
+		font-size: 10px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: 0 0 0 2px #eef0ff;
+	}
+
+	&__label {
+		font-size: 12px;
+		font-weight: 400;
+		color: #374151;
+		line-height: 1.25;
+		text-align: center;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 100%;
 	}
 }
 </style>

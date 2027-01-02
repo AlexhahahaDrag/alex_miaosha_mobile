@@ -241,12 +241,10 @@ const handleOpenManage = () => {
 };
 
 const getBudgetProgressColor = (percent: number): string => {
-	if (percent < 0) return '#07c160';
-	if (percent >= 150) return '#cf1322';
-	if (percent >= 100) return '#ee0a24';
-	if (percent >= 90) return '#fa541c';
-	if (percent >= 75) return '#ff976a';
-	return '#1989fa';
+	if (percent < 0) return '#16a34a';
+	if (percent >= 100) return '#dc2626';
+	if (percent >= 80) return '#d97706';
+	return '#5b5bd6';
 };
 
 const progressColor = computed(() => {
@@ -261,15 +259,15 @@ const budgetHealthStatus = computed(() => {
 	const isOver = props.budgetStatus.isOverBudget || remaining < 0;
 
 	if (isOver) {
-		return { text: '超支透支', color: '#ee0a24', bgColor: '#fff1f0' };
+		return { text: '超支透支', color: '#dc2626', bgColor: '#fef2f2' };
 	}
 	if (actual <= 0) {
-		return { text: '资金充裕', color: '#07c160', bgColor: '#f6ffed' };
+		return { text: '资金充裕', color: '#16a34a', bgColor: '#f0fdf4' };
 	}
 	if (usage >= 80) {
-		return { text: '接近限额', color: '#fa8c16', bgColor: '#fff7e6' };
+		return { text: '接近限额', color: '#d97706', bgColor: '#fffbeb' };
 	}
-	return { text: '控制良好', color: '#1677ff', bgColor: '#e6f4ff' };
+	return { text: '控制良好', color: '#5b5bd6', bgColor: '#eef0ff' };
 });
 
 const mobileDirectionLabel = computed(() => {
@@ -306,14 +304,15 @@ const displayCategoryList = computed(() => {
 <style scoped lang="less">
 .pocket-money-card {
 	position: relative;
-	margin: 10px 12px 6px;
-	padding: 12px 14px;
-	background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
-	border-radius: 18px;
-	box-shadow: 0 4px 16px rgba(79, 106, 246, 0.08);
-	border: none;
+	margin: 8px 16px 8px;
+	padding: 12px 16px 18px;
+	background: #ffffff;
+	border-radius: 16px;
+	border: 1px solid #e7eaf0;
 	overflow: hidden;
-	transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+	transition:
+		border-color 0.2s ease,
+		padding 0.24s cubic-bezier(0.4, 0, 0.2, 1);
 
 	&--loading {
 		pointer-events: none;
@@ -389,12 +388,11 @@ const displayCategoryList = computed(() => {
 	}
 
 	&--expanded {
-		padding: 13px 14px 15px;
-		box-shadow: 0 6px 20px rgba(79, 106, 246, 0.12);
+		padding: 12px 16px 16px;
 
 		.toggle-arrow-btn {
 			transform: rotate(180deg);
-			background: #eef2f6;
+			background: #f1f3f8;
 		}
 	}
 
@@ -424,17 +422,16 @@ const displayCategoryList = computed(() => {
 			.title-icon-box {
 				width: 24px;
 				height: 24px;
-				border-radius: 7px;
-				background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+				border-radius: 8px;
+				background: #eef0ff;
 				display: flex;
 				align-items: center;
 				justify-content: center;
-				box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8);
 				flex-shrink: 0;
 
 				.title-icon {
 					font-size: 13.5px;
-					color: #4f46e5;
+					color: #5b5bd6;
 				}
 			}
 
@@ -554,13 +551,13 @@ const displayCategoryList = computed(() => {
 		bottom: 0;
 		left: 0;
 		right: 0;
-		height: 2px;
-		background: #f1f5f9;
+		height: 6px;
+		background: #eef0f5;
 		overflow: hidden;
 
 		.ambient-progress-bar {
 			height: 100%;
-			border-radius: 0 1px 1px 0;
+			border-radius: 0 3px 3px 0;
 			transition:
 				width 0.35s ease,
 				background-color 0.3s ease;
@@ -603,8 +600,8 @@ const displayCategoryList = computed(() => {
 
 					.drill-tag {
 						font-size: 9.5px;
-						color: #2563eb;
-						font-weight: 600;
+						color: #5b5bd6;
+						font-weight: 500;
 					}
 				}
 
@@ -612,7 +609,7 @@ const displayCategoryList = computed(() => {
 					font-variant-numeric: tabular-nums;
 					font-size: 15px;
 					font-weight: 700;
-					color: #0f172a;
+					color: #111827;
 					letter-spacing: -0.2px;
 
 					.amount-currency {
@@ -622,23 +619,23 @@ const displayCategoryList = computed(() => {
 					}
 
 					&.budget {
-						color: #2563eb;
+						color: #5b5bd6;
 					}
 
 					&.expense {
-						color: #0f172a;
+						color: #111827;
 					}
 
 					&.surplus {
-						color: #059669;
+						color: #16a34a;
 					}
 
 					&.remain {
-						color: #059669;
+						color: #16a34a;
 					}
 
 					&.over {
-						color: #e11d48;
+						color: #dc2626;
 					}
 				}
 			}
@@ -677,7 +674,7 @@ const displayCategoryList = computed(() => {
 					border: none;
 					padding: 0 4px;
 					font-size: 10px;
-					color: #2563eb;
+					color: #5b5bd6;
 					cursor: pointer;
 				}
 

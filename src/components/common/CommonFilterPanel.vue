@@ -10,14 +10,14 @@
 				class="filter-section"
 			>
 				<div class="filter-label">
-					<van-icon
-						v-if="section.icon"
-						:name="section.icon"
-						class="label-icon"
-					/>
 					{{ section.label }}
 				</div>
-				<div class="chip-group">
+				<div
+					class="chip-group"
+					:style="{
+						gridTemplateColumns: `repeat(${section.columns || 4}, minmax(0, 1fr))`,
+					}"
+				>
 					<button
 						v-for="option in section.options"
 						:key="`${section.key}-${option.value}`"
@@ -33,22 +33,20 @@
 
 		<div class="filter-actions">
 			<slot name="actions">
-				<van-button
-					plain
-					round
+				<button
+					type="button"
 					class="action-btn action-btn--reset"
 					@click="$emit('reset')"
 				>
 					重置
-				</van-button>
-				<van-button
-					round
-					type="primary"
+				</button>
+				<button
+					type="button"
 					class="action-btn action-btn--submit"
 					@click="$emit('submit')"
 				>
-					完成筛选
-				</van-button>
+					确认
+				</button>
 			</slot>
 		</div>
 	</section>
@@ -65,6 +63,7 @@ export interface FilterSection {
 	label: string;
 	icon?: string;
 	key: string;
+	columns?: number;
 	options: FilterOption[];
 }
 
@@ -84,8 +83,12 @@ const isSelected = (section: FilterSection, value: unknown) => {
 		return props.activeMap[section.key] === value;
 	}
 
-	// 2. 默认对比 modelValue 中的值
+	// 2. 默认对比 modelValue 中的值（兼容 undefined/null 匹配「全部」空字符串）
 	const current = props.modelValue[section.key];
+
+	if ((current === undefined || current === null || current === '') && value === '') {
+		return true;
+	}
 
 	// 处理类型不匹配的情况（例如外部的值是数字，但 option 的 value 是字符串）
 	if (typeof current === 'number' && typeof value === 'string') {
@@ -107,16 +110,17 @@ const onSelect = (section: FilterSection, value: unknown) => {
 	flex-direction: column;
 	flex-shrink: 1;
 	min-height: 0;
-	max-height: min(54vh, calc(100vh - 230px));
-	margin: 8px 12px 10px;
-	padding: 14px 8px 14px 14px;
+	max-height: min(56vh, calc(100vh - 230px));
+	margin: 8px 16px 8px;
+	padding: 16px 10px 16px 16px;
 	background: #ffffff;
-	border-radius: 18px;
-	box-shadow: 0 8px 24px rgba(15, 56, 120, 0.06);
+	border-radius: 16px;
+	border: 1px solid #e7eaf0;
+	box-shadow: none;
 	overflow: hidden;
 
 	@supports (height: 100dvh) {
-		max-height: min(54dvh, calc(100dvh - 230px));
+		max-height: min(56dvh, calc(100dvh - 230px));
 	}
 }
 
@@ -160,40 +164,41 @@ const onSelect = (section: FilterSection, value: unknown) => {
 .filter-label {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-bottom: 10px;
+	margin-bottom: 8px;
 	font-size: 13px;
 	font-weight: 600;
-	color: #25324a;
-
-	.label-icon {
-		color: #1677ff;
-		font-size: 15px;
-	}
+	color: #374151;
 }
 
 .chip-group {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
 	gap: 8px;
 }
 
 .chip {
-	border: 1px solid #e7edf6;
-	background: #f8fafc;
+	height: 36px;
+	border: 1px solid #e7eaf0;
+	background: #f6f7fb;
 	border-radius: 10px;
-	padding: 7px 12px;
+	padding: 0 6px;
 	font-size: 12px;
+	font-weight: 500;
 	line-height: 1;
-	color: #52617a;
-	transition: all 0.2s ease;
+	color: #4b5563;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition:
+		color 0.16s ease,
+		background-color 0.16s ease,
+		border-color 0.16s ease;
 	cursor: pointer;
 
 	&--active {
 		color: #ffffff;
-		background: linear-gradient(135deg, #3e8cff 0%, #1677ff 100%);
-		border-color: transparent;
-		box-shadow: 0 6px 12px rgba(22, 119, 255, 0.2);
+		background: #5b5bd6;
+		border-color: #5b5bd6;
+		font-weight: 600;
 	}
 }
 
@@ -201,15 +206,45 @@ const onSelect = (section: FilterSection, value: unknown) => {
 	flex-shrink: 0;
 	display: grid;
 	grid-template-columns: 96px 1fr;
-	gap: 10px;
-	margin-top: 12px;
+	gap: 12px;
+	margin-top: 16px;
 	padding-top: 12px;
 	padding-right: 6px;
-	border-top: 1px solid #f1f5f9;
+	border-top: 1px solid #eef0f5;
 }
 
 .action-btn {
-	height: 40px;
+	height: 44px;
 	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background-color 0.16s ease,
+		transform 0.12s ease;
+
+	&:active {
+		transform: scale(0.98);
+	}
+
+	&--reset {
+		background: #ffffff;
+		color: #4b5563;
+		border: 1px solid #e7eaf0;
+
+		&:active {
+			background: #f6f7fb;
+		}
+	}
+
+	&--submit {
+		background: #5b5bd6;
+		color: #ffffff;
+		border: 1px solid #5b5bd6;
+
+		&:active {
+			background: #4f4fc4;
+		}
+	}
 }
 </style>
