@@ -518,10 +518,17 @@ const filteredRecords = computed(() => {
 });
 
 const isTransferRecord = (item: FinanceManagerData): boolean => {
+	const name = item.name?.trim() || '';
+	const desc = item.description?.trim() || '';
 	const typeCode = item.typeCode?.trim() || '';
 	const typeName = item.typeName?.trim() || '';
-	const name = item.name?.trim() || '';
-	return typeCode === '转账' || typeName === '转账' || name === '转账';
+	const isTransferType = typeCode === '转账' || typeName === '转账';
+
+	// 名称明确写了具体用途（如「纪念币」）时仍计入统计；仅排除纯「转账」记录
+	if (name && name !== '转账') {
+		return false;
+	}
+	return name === '转账' || (isTransferType && !desc);
 };
 
 const groupedDataSource = computed<GroupedFinanceRecords[]>(() => {
